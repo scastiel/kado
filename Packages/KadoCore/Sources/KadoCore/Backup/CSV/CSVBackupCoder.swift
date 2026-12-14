@@ -13,10 +13,8 @@ import Foundation
 /// than user data and are not carried — a decoded document stamps
 /// `exportedAt` from the injected clock and leaves `appVersion` empty.
 ///
-/// Timestamps use the same ISO8601 seconds precision as the JSON
-/// encoder's `.iso8601` strategy, so sub-second components are dropped
-/// by both formats identically. Completion *days* — all the score and
-/// streak logic depends on — are unaffected.
+/// Timestamps use ISO 8601 with seconds precision and the local UTC
+/// offset so completion dates show the same calendar day as the app.
 nonisolated public struct CSVBackupCoder: Sendable {
     /// The column contract. Order is part of the format: `decode`
     /// requires an exact match, which doubles as the "is this even a
@@ -43,9 +41,14 @@ nonisolated public struct CSVBackupCoder: Sendable {
     private static let columnsWithPauses = columns + ["pauses"]
 
     private let now: @Sendable () -> Date
+    private let dateFormat: Date.ISO8601FormatStyle
 
-    public init(now: @escaping @Sendable () -> Date = Date.init) {
+    public init(
+        timeZone: TimeZone = .current,
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
         self.now = now
+        self.dateFormat = Date.ISO8601FormatStyle(timeZoneSeparator: .colon, timeZone: timeZone)
     }
 
     // MARK: - Encoding
@@ -61,8 +64,8 @@ nonisolated public struct CSVBackupCoder: Sendable {
                 habit.name,
                 Self.encode(frequency: habit.frequency),
                 Self.encode(type: habit.type),
-                Self.encode(date: habit.createdAt),
-                habit.archivedAt.map(Self.encode(date:)) ?? "",
+                dateFormat.format(habit.createdAt),
+                habit.archivedAt.map(dateFormat.format) ?? "",
                 habit.color.rawValue,
                 habit.icon,
                 String(habit.remindersEnabled),
@@ -85,7 +88,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
                 for completion in habit.completions {
                     rows.append(metadata + [
                         completion.id.uuidString,
-                        Self.encode(date: completion.date),
+                        dateFormat.format(completion.date),
                         String(completion.value),
                         completion.note ?? ""
                     ] + pauseField)
@@ -201,10 +204,6 @@ nonisolated public struct CSVBackupCoder: Sendable {
     }
 
     // MARK: - Field encoding
-
-    static func encode(date: Date) -> String {
-        date.formatted(.iso8601)
-    }
 
     static func encode(frequency: Frequency) -> String {
         switch frequency {
