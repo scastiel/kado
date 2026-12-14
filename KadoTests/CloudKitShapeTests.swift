@@ -24,6 +24,7 @@ struct CloudKitShapeTests {
             ("V2", Schema(versionedSchema: KadoSchemaV2.self)),
             ("V3", Schema(versionedSchema: KadoSchemaV3.self)),
             ("V4", Schema(versionedSchema: KadoSchemaV4.self)),
+            ("V5", Schema(versionedSchema: KadoSchemaV5.self)),
         ]
     }
 

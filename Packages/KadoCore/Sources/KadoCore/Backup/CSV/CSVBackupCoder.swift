@@ -40,6 +40,8 @@ nonisolated public struct CSVBackupCoder: Sendable {
         "note"
     ]
 
+    private static let columnsWithPauses = columns + ["pauses"]
+
     private let now: @Sendable () -> Date
 
     public init(now: @escaping @Sendable () -> Date = Date.init) {
@@ -49,7 +51,8 @@ nonisolated public struct CSVBackupCoder: Sendable {
     // MARK: - Encoding
 
     public func encode(_ document: BackupDocument) -> Data {
-        var rows: [[String]] = [Self.columns]
+        let includesPauses = document.habits.contains { $0.pauses != nil }
+        var rows: [[String]] = [includesPauses ? Self.columnsWithPauses : Self.columns]
 
         for habit in document.habits {
             let metadata = [
@@ -67,8 +70,17 @@ nonisolated public struct CSVBackupCoder: Sendable {
                 String(habit.reminderMinute)
             ]
 
+            let pauseField: [String]
+            if includesPauses {
+                pauseField = [habit.pauses.map {
+                    String(decoding: try! JSONEncoder().encode($0), as: UTF8.self)
+                } ?? ""]
+            } else {
+                pauseField = []
+            }
+
             if habit.completions.isEmpty {
-                rows.append(metadata + ["", "", "", ""])
+                rows.append(metadata + ["", "", "", ""] + pauseField)
             } else {
                 for completion in habit.completions {
                     rows.append(metadata + [
@@ -76,7 +88,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
                         Self.encode(date: completion.date),
                         String(completion.value),
                         completion.note ?? ""
-                    ])
+                    ] + pauseField)
                 }
             }
         }
@@ -100,7 +112,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
             throw BackupError.invalidCSV
         }
 
-        guard let header = rows.first, header == Self.columns else {
+        guard let header = rows.first, header == Self.columns || header == Self.columnsWithPauses else {
             throw BackupError.invalidCSV
         }
 
@@ -114,7 +126,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
             // Assumes no blank lines, which the reader skips silently.
             let line = offset + 2
 
-            guard row.count == Self.columns.count else {
+            guard row.count == header.count else {
                 throw BackupError.malformedRow(line: line)
             }
 
@@ -145,6 +157,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
                     remindersEnabled: try Self.decodeBool(row[9]),
                     reminderHour: try Self.decodeInt(row[10]),
                     reminderMinute: try Self.decodeInt(row[11]),
+                    pauses: try Self.decodePauses(row.count > Self.columns.count ? row[16] : ""),
                     completions: []
                 )
                 order.append(habitID)
@@ -277,6 +290,14 @@ nonisolated public struct CSVBackupCoder: Sendable {
         default:
             throw BackupError.invalidCSV
         }
+    }
+
+    private static func decodePauses(_ field: String) throws -> [HabitPause]? {
+        guard !field.isEmpty else { return nil }
+        guard let pauses = try? JSONDecoder().decode([HabitPause].self, from: Data(field.utf8)) else {
+            throw BackupError.invalidCSV
+        }
+        return pauses
     }
 
     static func decodeDate(_ field: String) throws -> Date {

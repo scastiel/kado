@@ -170,7 +170,7 @@ struct MonthlyCalendarView<PopoverContent: View>: View {
         // the day Today is still showing.
         let isToday = calendar.isDate(day, inSameDayAs: today)
         let dayNumber = calendar.component(.day, from: day)
-        let isInteractive = state != .future
+        let isInteractive = day <= today
 
         let visual = ZStack {
             RoundedRectangle(cornerRadius: 8)
@@ -186,6 +186,12 @@ struct MonthlyCalendarView<PopoverContent: View>: View {
                 Text("\(dayNumber)")
                     .font(.caption.weight(state == .completed ? .bold : .regular))
                     .foregroundStyle(foreground(for: state))
+                if state == .paused {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 7))
+                        .foregroundStyle(Color.kadoForegroundSecondary)
+                        .accessibilityHidden(true)
+                }
                 Circle()
                     .fill(Color.kadoForegroundSecondary)
                     .frame(width: 4, height: 4)
@@ -229,12 +235,14 @@ struct MonthlyCalendarView<PopoverContent: View>: View {
         case future       // after today
         case completed    // done on this day
         case missed       // past / today, due, not done
+        case paused
         case nonDue       // past / today, not due (schedule skip)
         case beforeStart  // before the habit's effective start
     }
 
     private func state(for day: Date) -> CellState {
         // `today` is already the logical day's midnight.
+        if habit.isPaused(on: day, calendar: calendar) { return .paused }
         if day > today {
             return .future
         }
@@ -271,7 +279,7 @@ struct MonthlyCalendarView<PopoverContent: View>: View {
         case .future: Color.kadoHairline
         case .completed: habit.color.color(in: habitTheme)
         case .missed: Color.kadoPaper200
-        case .nonDue, .beforeStart: Color.kadoHairline.opacity(0.4)
+        case .paused, .nonDue, .beforeStart: Color.kadoHairline.opacity(0.4)
         }
     }
 
@@ -280,7 +288,7 @@ struct MonthlyCalendarView<PopoverContent: View>: View {
         case .future: .kadoForegroundSecondary
         case .completed: habit.color.onFill(in: habitTheme)
         case .missed: .kadoForeground
-        case .nonDue, .beforeStart: .kadoForegroundSecondary
+        case .paused, .nonDue, .beforeStart: .kadoForegroundSecondary
         }
     }
 
@@ -302,6 +310,7 @@ struct MonthlyCalendarView<PopoverContent: View>: View {
         switch state {
         case .completed: stateString = String(localized: "completed")
         case .missed: stateString = String(localized: "missed")
+        case .paused: stateString = String(localized: "paused")
         case .nonDue: stateString = String(localized: "not scheduled")
         case .beforeStart: stateString = String(localized: "before tracking started")
         case .future: stateString = String(localized: "upcoming")

@@ -267,6 +267,7 @@ public struct WidgetMatrixRow: Codable, Sendable, Hashable {
 public enum WidgetDayCell: Codable, Sendable, Hashable {
     case future
     case notDue
+    case paused
     case scored(Double)
     /// Mirrors `DayCell.offSchedule` — logged on a day the schedule
     /// didn't ask for. Additive case: snapshots written before it
@@ -279,7 +280,7 @@ public enum WidgetDayCell: Codable, Sendable, Hashable {
     /// `DayCell` (which conflicts with `OverviewMatrix` internals).
     public var colorOpacity: Double? {
         switch self {
-        case .future, .notDue:
+        case .future, .notDue, .paused:
             return nil
         case .scored(let s), .offSchedule(let s):
             let clamped = max(0.0, min(1.0, s))

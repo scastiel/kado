@@ -88,7 +88,8 @@ public struct WeeklyGridLargeView: View {
     }
 
     private func habitBlock(for row: WidgetMatrixRow) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let isPaused = row.cells.last == .paused
+        return VStack(alignment: .leading, spacing: 4) {
             // Baseline, not centre: the chip is a step smaller than
             // the name, and centring two different text sizes floats
             // the digits above the name's baseline.
@@ -98,7 +99,7 @@ public struct WeeklyGridLargeView: View {
                 // already dimmed by the system, which is the whole of
                 // the hierarchy they need.
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: row.habit.icon)
+                    Image(systemName: isPaused ? "pause.fill" : row.habit.icon)
                         .font(.caption)
                         .foregroundStyle(row.habit.color.color(in: habitTheme))
                         .frame(width: 16, alignment: .center)
@@ -114,6 +115,7 @@ public struct WeeklyGridLargeView: View {
                     scorePercent: row.habit.scorePercent
                 )
             }
+            .opacity(isPaused ? 0.75 : 1)
             cellStripe(for: row)
         }
     }
@@ -209,6 +211,10 @@ struct WidgetMatrixCell: View {
                             palette.matrixTint(color, amount: borderOpacity),
                             lineWidth: 1.5
                         )
+                } else if cell == .paused {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: size * 0.34))
+                        .foregroundStyle(palette.foregroundSecondary)
                 } else if cell == .notDue {
                     // The app's MatrixCell draws the same ring: it is
                     // what tells a never-due day from a missed one
@@ -231,7 +237,7 @@ struct WidgetMatrixCell: View {
     private var fill: Color {
         switch cell {
         case .future: Color.clear
-        case .notDue: palette.notDueFill
+        case .notDue, .paused: palette.notDueFill
         case .scored: palette.matrixTint(color, amount: cell.colorOpacity ?? 0)
         case .offSchedule: palette.matrixTint(color, amount: cell.offScheduleFillOpacity ?? 0)
         }

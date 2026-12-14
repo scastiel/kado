@@ -42,6 +42,7 @@ struct DayEditPopover: View {
     /// the fact the read-only popover used to state. Editing is the
     /// same either way — a day logged off schedule still counts.
     var notScheduled: Bool = false
+    var isPaused = false
     /// Whether logging this day moves the habit's start back to it —
     /// the detail calendar's pre-start days, and the few the Overview
     /// still opens (see `OverviewView.matrixCell`). Back-dating is a feature,
@@ -90,7 +91,11 @@ struct DayEditPopover: View {
             Text(formattedDate)
                 .font(.subheadline)
                 .foregroundStyle(Color.kadoForegroundSecondary)
-            if notScheduled {
+            if isPaused {
+                Label("Paused", systemImage: "pause.fill")
+                    .font(.caption)
+                    .foregroundStyle(Color.kadoForegroundSecondary)
+            } else if notScheduled {
                 Text("Not scheduled")
                     .font(.caption)
                     .foregroundStyle(Color.kadoForegroundSecondary)

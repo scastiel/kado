@@ -54,6 +54,7 @@ struct HabitDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var showingEdit = false
+    @State private var showingPause = false
     @State private var showingArchiveConfirmation = false
     @State private var showingDeleteConfirmation = false
     @State private var showingTimerSheet = false
@@ -70,6 +71,12 @@ struct HabitDetailView: View {
     @State private var displayedMonth: Date?
 
     private var isArchived: Bool { habit.archivedAt != nil }
+
+    private var isPaused: Bool { habit.isPaused(on: today, calendar: calendar) }
+
+    private var upcomingPause: Date? {
+        habit.pauses.map { $0.startDate(calendar: calendar) }.filter { $0 > today }.min()
+    }
 
     /// The live record behind this screen, resolved against the store
     /// that is mounted now. Called from mutations only — never from a
@@ -100,9 +107,9 @@ struct HabitDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                header
+                header.opacity(isPaused && !isArchived ? 0.75 : 1)
                 metricsRow
-                quickLogSection
+                if !isPaused { quickLogSection }
                 MonthlyCalendarView(
                     habit: habit,
                     completions: completions,
@@ -123,6 +130,7 @@ struct HabitDetailView: View {
                             onSetTimerSeconds: { seconds in setTimerSeconds(seconds, on: day) },
                             onClear: { clear(on: day) },
                             onNoteChanged: { note in setNote(note, on: day) },
+                            isPaused: habit.isPaused(on: day, calendar: calendar),
                             backdatesStart: habit.loggingBackdatesStart(
                                 on: day, completions: completions, calendar: calendar
                             )
@@ -172,6 +180,21 @@ struct HabitDetailView: View {
                     }
                 }
                 ToolbarItem(placement: .secondaryAction) {
+                    Button {
+                        showingPause = true
+                    } label: {
+                        Label {
+                            if isPaused || upcomingPause != nil {
+                                Text("Manage pause")
+                            } else {
+                                Text("Pause habit")
+                            }
+                        } icon: {
+                            Image(systemName: "pause")
+                        }
+                    }
+                }
+                ToolbarItem(placement: .secondaryAction) {
                     Button(
                         String(localized: "Archive"),
                         systemImage: "archivebox"
@@ -187,6 +210,9 @@ struct HabitDetailView: View {
             } else {
                 HabitUnavailableView()
             }
+        }
+        .sheet(isPresented: $showingPause) {
+            HabitPauseView(habit: habit, today: today, calendar: calendar)
         }
         .sheet(isPresented: $showingTimerSheet) {
             if let record {
@@ -408,8 +434,8 @@ struct HabitDetailView: View {
                     .padding(.top, 2)
             }
 
-            if habit.archivedAt != nil {
-                Text("Archived")
+            if isArchived || isPaused || upcomingPause != nil {
+                pauseOrArchiveLabel
                     .font(.caption.weight(.medium))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -418,6 +444,21 @@ struct HabitDetailView: View {
                     )
                     .foregroundStyle(Color.kadoForegroundSecondary)
                     .padding(.top, 4)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pauseOrArchiveLabel: some View {
+        if isArchived {
+            Text("Archived")
+        } else if isPaused {
+            Label("Paused", systemImage: "pause.fill")
+        } else if let upcomingPause {
+            Label {
+                Text("Pauses on \(upcomingPause, format: .dateTime.month().day())")
+            } icon: {
+                Image(systemName: "pause")
             }
         }
     }

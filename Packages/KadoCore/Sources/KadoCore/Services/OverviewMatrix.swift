@@ -25,6 +25,7 @@ public struct MatrixRow: Equatable, Sendable {
 public enum DayCell: Equatable, Sendable {
     case future
     case notDue
+    case paused
     /// An empty day before the habit's effective start, where logging
     /// would move the start back to it and turn every day in between
     /// into a miss (issue #104). Drawn like `.notDue`, but kept apart
@@ -49,7 +50,7 @@ public enum DayCell: Equatable, Sendable {
     /// neighbors, losing the "scheduled but missed" signal.
     public var colorOpacity: Double? {
         switch self {
-        case .future, .notDue, .beforeStart:
+        case .future, .notDue, .beforeStart, .paused:
             return nil
         case .scored(let s), .offSchedule(let s):
             let clamped = max(0.0, min(1.0, s))
@@ -64,7 +65,7 @@ public enum DayCell: Equatable, Sendable {
         switch self {
         case .future, .beforeStart:
             return false
-        case .notDue, .scored, .offSchedule:
+        case .notDue, .paused, .scored, .offSchedule:
             return true
         }
     }
@@ -133,6 +134,7 @@ public enum OverviewMatrix {
                     )
                     return backdates && completionsOnDay.isEmpty ? .beforeStart : .notDue
                 }
+                if habit.isPaused(on: day, calendar: calendar) { return .paused }
                 if frequencyEvaluator.isDue(
                     habit: habit,
                     on: day,

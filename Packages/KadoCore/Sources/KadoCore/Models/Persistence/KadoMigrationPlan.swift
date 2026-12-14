@@ -5,7 +5,7 @@ import SwiftData
 /// oldest-to-newest; `stages` bridges each consecutive pair.
 public enum KadoMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [KadoSchemaV1.self, KadoSchemaV2.self, KadoSchemaV3.self, KadoSchemaV4.self]
+        [KadoSchemaV1.self, KadoSchemaV2.self, KadoSchemaV3.self, KadoSchemaV4.self, KadoSchemaV5.self]
     }
 
     public static var stages: [MigrationStage] {
@@ -21,6 +21,10 @@ public enum KadoMigrationPlan: SchemaMigrationPlan {
             .lightweight(
                 fromVersion: KadoSchemaV3.self,
                 toVersion: KadoSchemaV4.self
+            ),
+            .lightweight(
+                fromVersion: KadoSchemaV4.self,
+                toVersion: KadoSchemaV5.self
             )
         ]
     }

@@ -24,6 +24,7 @@ public struct DefaultFrequencyEvaluator: FrequencyEvaluating {
         completions: [Completion],
         countingOwnDay: Bool
     ) -> Bool {
+        guard !habit.isPaused(on: date, calendar: calendar) else { return false }
         let day = calendar.startOfDay(for: date)
         let effectiveStartDay = calendar.startOfDay(
             for: habit.effectiveStart(completions: completions, calendar: calendar)

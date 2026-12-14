@@ -70,6 +70,7 @@ struct TodayView: View {
     enum TodaySheet: Identifiable {
         case newHabit
         case editHabit(UUID)
+        case pauseHabit(UUID)
         case logCounter(UUID)
         case logTimer(UUID)
         /// The Tip Jar, reached from the nudge at the bottom of the
@@ -84,6 +85,7 @@ struct TodayView: View {
         var id: String {
             switch self {
             case .newHabit: "new"
+            case .pauseHabit(let habitID): "pause-\(habitID)"
             case .editHabit(let habitID): "edit-\(habitID)"
             case .logCounter(let habitID): "counter-\(habitID)"
             case .logTimer(let habitID): "timer-\(habitID)"
@@ -221,6 +223,12 @@ struct TodayView: View {
         case .editHabit(let habitID):
             if let record = record(for: habitID) {
                 NewHabitFormView(model: NewHabitFormModel(editing: record))
+            } else {
+                HabitUnavailableView()
+            }
+        case .pauseHabit(let habitID):
+            if let record = record(for: habitID) {
+                HabitPauseView(habit: record.snapshot, today: today, calendar: calendar)
             } else {
                 HabitUnavailableView()
             }
@@ -367,7 +375,12 @@ struct TodayView: View {
             onLogSpecificValue: logSheetCallback(for: item),
             onOpenDetail: { openDetail(item.id) },
             onEdit: { sheet = .editHabit(item.id) },
-            onArchive: { confirmingArchiveOf = item.id }
+            onArchive: { confirmingArchiveOf = item.id },
+            onManagePause: { sheet = .pauseHabit(item.id) },
+            isPaused: item.habit.isPaused(on: today, calendar: calendar),
+            hasUpcomingPause: item.habit.pauses.contains {
+                $0.startDate(calendar: calendar) > today
+            }
         )
         Group {
             if usesSplitLayout {
@@ -383,7 +396,7 @@ struct TodayView: View {
         // so the selected row has to draw its own.
         .listRowBackground(isSelected ? Color.kadoAccentTint : Color.kadoBackgroundSecondary)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if canSwipeUndo(item, state: state) {
+            if !item.habit.isPaused(on: today, calendar: calendar), canSwipeUndo(item, state: state) {
                 Button(role: .destructive) {
                     toggle(item.id)
                 } label: {

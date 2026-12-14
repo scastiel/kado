@@ -45,6 +45,13 @@ struct HabitRowView: View {
     var onOpenDetail: (() -> Void)? = nil
     var onEdit: (() -> Void)? = nil
     var onArchive: (() -> Void)? = nil
+    var onManagePause: (() -> Void)? = nil
+    var isPaused = false
+    var hasUpcomingPause = false
+
+    private var pauseActionTitle: LocalizedStringKey {
+        isPaused || hasUpcomingPause ? "Manage pause" : "Pause habit"
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -63,8 +70,15 @@ struct HabitRowView: View {
                 metricsLine
             }
             Spacer(minLength: 8)
-            trailingControl
+            if isPaused {
+                Label("Paused", systemImage: "pause.fill")
+                    .font(.caption)
+                    .foregroundStyle(Color.kadoForegroundSecondary)
+            } else {
+                trailingControl
+            }
         }
+        .opacity(isPaused ? 0.75 : 1)
         .padding(.vertical, 4)
         .contentShape(Rectangle())
         .contextMenu { contextMenuContent }
@@ -85,7 +99,10 @@ struct HabitRowView: View {
     /// stepper / chip actions that `.combine` would otherwise hide.
     @ViewBuilder
     private var rowAccessibilityActions: some View {
-        if let onToggle {
+        if let onManagePause {
+            Button(pauseActionTitle, action: onManagePause)
+        }
+        if !isPaused, let onToggle {
             Button(
                 isComplete
                     ? String(localized: "Mark as not done")
@@ -93,13 +110,13 @@ struct HabitRowView: View {
                 action: onToggle
             )
         }
-        if let onCounterIncrement {
+        if !isPaused, let onCounterIncrement {
             Button(String(localized: "Increment"), action: onCounterIncrement)
         }
-        if let onCounterDecrement, canDecrement {
+        if !isPaused, let onCounterDecrement, canDecrement {
             Button(String(localized: "Decrement"), action: onCounterDecrement)
         }
-        if let onTimerAddFiveMinutes {
+        if !isPaused, let onTimerAddFiveMinutes {
             Button(String(localized: "Add 5 minutes"), action: onTimerAddFiveMinutes)
         }
         if let onLogSpecificValue {
@@ -129,6 +146,11 @@ struct HabitRowView: View {
         if let onEdit {
             Button(action: onEdit) {
                 Label("Edit", systemImage: "pencil")
+            }
+        }
+        if let onManagePause {
+            Button(action: onManagePause) {
+                Label(pauseActionTitle, systemImage: "pause")
             }
         }
         if let onArchive {
@@ -381,6 +403,7 @@ struct HabitRowView: View {
     // MARK: - Accessibility
 
     private var accessibilityLabelText: String {
+        if isPaused { return habit.name }
         switch habit.type {
         case .binary, .negative:
             let stateText = isComplete
@@ -412,7 +435,7 @@ struct HabitRowView: View {
     }
 
     private var accessibilityValueText: String {
-        let progress = accessibilityProgressText
+        let progress = isPaused ? String(localized: "Paused") : accessibilityProgressText
         if progress.isEmpty {
             if streak > 0 {
                 return String(localized: "Streak \(streak), score \(scorePercent) percent")

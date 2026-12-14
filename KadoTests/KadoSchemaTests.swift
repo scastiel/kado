@@ -27,15 +27,15 @@ struct KadoSchemaTests {
         #expect(KadoSchemaV4.versionIdentifier == Schema.Version(4, 0, 0))
     }
 
-    @Test("Migration plan declares V1→V2, V2→V3, and V3→V4 lightweight stages")
+    @Test("Migration plan declares four successive lightweight stages")
     func migrationPlanShape() {
-        #expect(KadoMigrationPlan.schemas.count == 4)
-        #expect(KadoMigrationPlan.stages.count == 3)
+        #expect(KadoMigrationPlan.schemas.count == 5)
+        #expect(KadoMigrationPlan.stages.count == 4)
     }
 
-    @Test("In-memory ModelContainer constructs from the current (V4) schema")
+    @Test("In-memory ModelContainer constructs from the current (V5) schema")
     func containerBuildsFromPlan() throws {
-        let schema = Schema(versionedSchema: KadoSchemaV4.self)
+        let schema = Schema(versionedSchema: KadoSchemaV5.self)
         let container = try ModelContainer(
             for: schema,
             migrationPlan: KadoMigrationPlan.self,
@@ -150,7 +150,7 @@ struct KadoSchemaTests {
             migrationPlan: KadoMigrationPlan.self,
             configurations: config
         )
-        let habits = try container.mainContext.fetch(FetchDescriptor<HabitRecord>())
+        let habits = try container.mainContext.fetch(FetchDescriptor<KadoSchemaV4.HabitRecord>())
         #expect(habits.count == 1)
         let habit = try #require(habits.first)
         #expect(habit.name == "V3 habit")
