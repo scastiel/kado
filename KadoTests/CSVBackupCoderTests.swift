@@ -13,7 +13,10 @@ struct CSVBackupCoderTests {
     private let createdAt = Date(timeIntervalSince1970: 1_700_000_000)
     private let completedAt = Date(timeIntervalSince1970: 1_700_086_400)
 
-    private let coder = CSVBackupCoder(now: { Date(timeIntervalSince1970: 0) })
+    private let coder = CSVBackupCoder(
+        timeZone: TimeZone(secondsFromGMT: 0)!,
+        now: { Date(timeIntervalSince1970: 0) }
+    )
 
     private func habit(
         id: UUID? = nil,
@@ -107,6 +110,26 @@ struct CSVBackupCoderTests {
     func archivedHabit() throws {
         let restored = try roundTrip([habit(archivedAt: completedAt)])
         #expect(restored.first?.archivedAt == completedAt)
+    }
+
+    @Test("CSV preserves the local completion day and round-trips the timestamps")
+    func localCompletionDay() throws {
+        let timeZone = try #require(TimeZone(identifier: "Asia/Riyadh"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let localMidnight = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 1)))
+        let completion = CompletionBackup(id: completionID, date: localMidnight)
+        let original = habit(archivedAt: localMidnight, completions: [completion])
+        let localCoder = CSVBackupCoder(timeZone: timeZone)
+
+        let csv = localCoder.encode(document([original]))
+        let rows = try CSVReader.parse(String(decoding: csv, as: UTF8.self))
+        let row = try #require(rows.dropFirst().first)
+        try #require(row.count == CSVBackupCoder.columns.count)
+        #expect(row[5] == "2023-11-15T01:13:20+03:00")
+        #expect(row[6] == "2026-11-01T00:00:00+03:00")
+        #expect(row[13] == "2026-11-01T00:00:00+03:00")
+        #expect(try coder.decode(csv).habits == [original])
     }
 
     @Test("Note containing a comma, quote, and newline round-trips")
@@ -276,8 +299,8 @@ struct CSVBackupCoderTests {
     /// Golden file. The expected string below was produced by running
     /// the encoder and pasting its output — never by hand-computing the
     /// ISO8601 timestamps, which is how PR #16 burned two test cycles.
-    @Test("Canonical CSV shape")
-    func canonicalShape() {
+    @Test("Canonical UTC CSV shape and import")
+    func canonicalShape() throws {
         let completion = CompletionBackup(id: completionID, date: completedAt, value: 1, note: "felt good")
         let csv = String(decoding: coder.encode(document([
             habit(
@@ -287,10 +310,12 @@ struct CSVBackupCoderTests {
             )
         ])), as: UTF8.self)
 
-        #expect(csv == """
+        let legacyCSV = """
         format_version,habit_id,habit_name,frequency,type,created_at,archived_at,color,icon,reminders_enabled,reminder_hour,reminder_minute,completion_id,completion_date,value,note
         1,AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA,Meditate,specific_days:2|4|6,timer:600.0,2023-11-14T22:13:20Z,,blue,leaf,true,7,30,BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB,2023-11-15T22:13:20Z,1.0,felt good
 
-        """)
+        """
+        #expect(csv == legacyCSV)
+        #expect(try coder.decode(Data(legacyCSV.utf8)).habits.first?.completions == [completion])
     }
 }
