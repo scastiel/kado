@@ -199,8 +199,9 @@ struct OverviewView: View {
             Color.clear.frame(height: Self.headerHeight + Self.rowGap)
 
             ForEach(rows, id: \.habit.id) { row in
+                let isPaused = row.habit.isPaused(on: now, calendar: calendar)
                 HStack(spacing: 8) {
-                    Image(systemName: row.habit.icon)
+                    Image(systemName: isPaused ? "pause.fill" : row.habit.icon)
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(row.habit.color.color(in: habitTheme))
                     Text(row.habit.name)
@@ -221,6 +222,7 @@ struct OverviewView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: Self.labelHeight)
+                .opacity(isPaused ? 0.75 : 1)
 
                 // Spacer for the breathing room below the name + the
                 // cell row itself, so the next label lines up with the
@@ -316,7 +318,7 @@ struct OverviewView: View {
         switch cell {
         case .notDue, .offSchedule:
             notScheduled = !backdatesStart
-        case .future, .beforeStart, .scored:
+        case .future, .beforeStart, .paused, .scored:
             notScheduled = false
         }
         return DayEditPopover(
@@ -330,6 +332,7 @@ struct OverviewView: View {
             onClear: { clear(habit, on: day) },
             onNoteChanged: { note in setNote(note, for: habit, on: day) },
             notScheduled: notScheduled,
+            isPaused: cell == .paused,
             backdatesStart: backdatesStart
         )
         .presentationCompactAdaptation(.popover)
@@ -406,6 +409,8 @@ struct OverviewView: View {
         switch cell {
         case .future:
             state = String(localized: "upcoming")
+        case .paused:
+            state = String(localized: "paused")
         case .notDue:
             state = String(localized: "not scheduled")
         case .beforeStart:

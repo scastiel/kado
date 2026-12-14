@@ -95,7 +95,8 @@ public struct DefaultBackupImporter: BackupImporting {
                     icon: habitBackup.icon,
                     remindersEnabled: habitBackup.remindersEnabled,
                     reminderHour: habitBackup.reminderHour,
-                    reminderMinute: habitBackup.reminderMinute
+                    reminderMinute: habitBackup.reminderMinute,
+                    pauses: habitBackup.pauses ?? []
                 )
                 context.insert(newRecord)
                 existing[habitBackup.id] = newRecord
@@ -150,5 +151,8 @@ public struct DefaultBackupImporter: BackupImporting {
         record.remindersEnabled = backup.remindersEnabled
         record.reminderHour = backup.reminderHour
         record.reminderMinute = backup.reminderMinute
+        if let pauses = backup.pauses {
+            record.pauses = pauses
+        }
     }
 }

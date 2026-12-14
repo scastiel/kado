@@ -56,6 +56,11 @@ public struct DefaultStreakCalculator: StreakCalculating {
         var isEndDay = true
 
         while day >= startDay {
+            if habit.isPaused(on: day, calendar: calendar) {
+                day = previousDay(day)
+                isEndDay = false
+                continue
+            }
             let due = isDueByDay(
                 habit: habit, on: day, cycleAnchors: cycleAnchors, createdDay: createdDay
             )
@@ -94,6 +99,10 @@ public struct DefaultStreakCalculator: StreakCalculating {
         var day = startDay
 
         while day <= end {
+            if habit.isPaused(on: day, calendar: calendar) {
+                day = nextDay(day)
+                continue
+            }
             let due = isDueByDay(
                 habit: habit, on: day, cycleAnchors: cycleAnchors, createdDay: createdDay
             )
@@ -127,14 +136,18 @@ public struct DefaultStreakCalculator: StreakCalculating {
         startDay: Date
     ) -> Int {
         guard target > 0 else { return 0 }
-        let filtered = completions.filter { $0.habitID == habit.id }
+        let filtered = completions.filter {
+            $0.habitID == habit.id && !habit.isPaused(on: $0.date, calendar: calendar)
+        }
         guard let endWeek = calendar.dateInterval(of: .weekOfYear, for: end) else { return 0 }
 
         var streak = 0
 
         // Current week: grace. Counts +1 as "streak ends in the current week,"
         // regardless of how many completions have landed.
-        streak += 1
+        if habit.pauses.isEmpty || activeDays(for: habit, from: max(startDay, endWeek.start), through: end) > 0 {
+            streak += 1
+        }
 
         var weekStart = self.weekStart(-1, from: endWeek.start)
 
@@ -142,10 +155,10 @@ public struct DefaultStreakCalculator: StreakCalculating {
               calendar.dateInterval(of: .weekOfYear, for: startDay)!.start == weekStart {
             let weekEnd = calendar.date(byAdding: .day, value: 6, to: weekStart)!
             let count = completionsInRange(filtered, from: weekStart, through: weekEnd)
-            if count >= target {
+            let required = weeklyTarget(target, for: habit, from: weekStart, through: weekEnd)
+            if required > 0 {
+                guard count >= required else { break }
                 streak += 1
-            } else {
-                break
             }
             weekStart = self.weekStart(-1, from: weekStart)
         }
@@ -160,7 +173,9 @@ public struct DefaultStreakCalculator: StreakCalculating {
         startDay: Date
     ) -> Int {
         guard target > 0 else { return 0 }
-        let filtered = completions.filter { $0.habitID == habit.id }
+        let filtered = completions.filter {
+            $0.habitID == habit.id && !habit.isPaused(on: $0.date, calendar: calendar)
+        }
         guard let startWeek = calendar.dateInterval(of: .weekOfYear, for: startDay),
               let endWeek = calendar.dateInterval(of: .weekOfYear, for: end) else { return 0 }
 
@@ -172,7 +187,12 @@ public struct DefaultStreakCalculator: StreakCalculating {
             let weekEnd = calendar.date(byAdding: .day, value: 6, to: weekStart)!
             let isEndWeek = calendar.isDate(weekStart, inSameDayAs: endWeek.start)
             let count = completionsInRange(filtered, from: weekStart, through: weekEnd)
-            let qualifies = count >= target
+            let required = weeklyTarget(target, for: habit, from: weekStart, through: weekEnd)
+            if required == 0 {
+                weekStart = self.weekStart(1, from: weekStart)
+                continue
+            }
+            let qualifies = count >= required
             let graceCarries = isEndWeek && !qualifies
             if qualifies {
                 run += 1
@@ -185,6 +205,23 @@ public struct DefaultStreakCalculator: StreakCalculating {
             weekStart = self.weekStart(1, from: weekStart)
         }
         return best
+    }
+
+    private func weeklyTarget(_ target: Int, for habit: Habit, from start: Date, through end: Date) -> Int {
+        guard !habit.pauses.isEmpty else { return target }
+        let available = activeDays(for: habit, from: start, through: end)
+        return available == 7 ? target : min(target, available)
+    }
+
+    private func activeDays(for habit: Habit, from start: Date, through end: Date) -> Int {
+        var count = 0
+        var day = calendar.startOfDay(for: start)
+        let lastDay = calendar.startOfDay(for: end)
+        while day <= lastDay {
+            if !habit.isPaused(on: day, calendar: calendar) { count += 1 }
+            day = nextDay(day)
+        }
+        return count
     }
 
     // MARK: - Day helpers

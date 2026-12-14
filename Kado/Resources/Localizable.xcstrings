@@ -19,6 +19,36 @@
         }
       }
     },
+    "Cancel scheduled pause" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler la pause prévue"
+          }
+        }
+      }
+    },
+    "Close and reopen the pause settings to try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez puis rouvrez les réglages de la pause pour réessayer."
+          }
+        }
+      }
+    },
+    "Couldn’t save the pause" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer la pause"
+          }
+        }
+      }
+    },
     "Make Kadō yours: Settings › Appearance has colour themes for your habits and, with the Supporter pack, alternate app icons." : {
       "comment" : "Card at the bottom of Today announcing the Appearance screen, shown once to everyone.",
       "localizations" : {
@@ -36,6 +66,16 @@
         }
       }
     },
+    "Manage pause" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer la pause"
+          }
+        }
+      }
+    },
     "Open Appearance" : {
       "comment" : "Button on the Today announcement card that opens Settings › Appearance.",
       "localizations" : {
@@ -49,6 +89,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir Apparence"
+          }
+        }
+      }
+    },
+    "Pause habit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre en pause"
+          }
+        }
+      }
+    },
+    "Pause starts" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début de la pause"
+          }
+        }
+      }
+    },
+    "paused" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en pause"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause"
+          }
+        }
+      }
+    },
+    "Paused days don’t affect your score. The habit is scheduled again from the resume date." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les jours de pause ne modifient pas votre score. L’habitude reprend à la date choisie."
+          }
+        }
+      }
+    },
+    "Pauses on %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause à partir du %@"
+          }
+        }
+      }
+    },
+    "Resume automatically" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre automatiquement"
+          }
+        }
+      }
+    },
+    "Resume on" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date de reprise"
+          }
+        }
+      }
+    },
+    "Resume today" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre aujourd’hui"
           }
         }
       }

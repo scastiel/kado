@@ -96,6 +96,7 @@ extension FrequencyEvaluating {
         completions: [Completion],
         calendar: Calendar
     ) -> Bool {
+        guard !habit.isPaused(on: date, calendar: calendar) else { return false }
         guard case .everyNDays = habit.frequency else {
             return isDue(habit: habit, on: date, completions: completions)
         }
@@ -113,6 +114,7 @@ extension FrequencyEvaluating {
         completions: [Completion],
         calendar: Calendar
     ) -> Bool {
+        guard !habit.isPaused(on: date, calendar: calendar) else { return false }
         if isDue(habit: habit, on: date, completions: completions) { return true }
         if case .negative = habit.type { return false }
         return completions.contains { completion in

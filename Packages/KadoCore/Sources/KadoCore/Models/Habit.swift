@@ -19,6 +19,7 @@ public struct Habit: Identifiable, Hashable, Sendable {
     public var remindersEnabled: Bool
     public var reminderHour: Int
     public var reminderMinute: Int
+    public var pauses: [HabitPause]
     public var sortOrder: Int
 
     public init(
@@ -33,6 +34,7 @@ public struct Habit: Identifiable, Hashable, Sendable {
         remindersEnabled: Bool = false,
         reminderHour: Int = 9,
         reminderMinute: Int = 0,
+        pauses: [HabitPause] = [],
         sortOrder: Int = 0
     ) {
         self.id = id
@@ -46,7 +48,12 @@ public struct Habit: Identifiable, Hashable, Sendable {
         self.remindersEnabled = remindersEnabled
         self.reminderHour = reminderHour
         self.reminderMinute = reminderMinute
+        self.pauses = pauses
         self.sortOrder = sortOrder
+    }
+
+    public func isPaused(on date: Date, calendar: Calendar) -> Bool {
+        pauses.contains { $0.contains(date, calendar: calendar) }
     }
 
     public func effectiveStart(completions: [Completion], calendar: Calendar) -> Date {
