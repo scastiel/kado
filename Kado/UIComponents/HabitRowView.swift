@@ -45,6 +45,7 @@ struct HabitRowView: View {
     var onOpenDetail: (() -> Void)? = nil
     var onEdit: (() -> Void)? = nil
     var onArchive: (() -> Void)? = nil
+    var onDelete: (() -> Void)? = nil
     var onManagePause: (() -> Void)? = nil
     var isPaused = false
     var hasUpcomingPause = false
@@ -128,6 +129,9 @@ struct HabitRowView: View {
         if let onArchive {
             Button(String(localized: "Archive"), action: onArchive)
         }
+        if let onDelete {
+            Button(String(localized: "Delete"), role: .destructive, action: onDelete)
+        }
     }
 
     @ViewBuilder
@@ -158,6 +162,12 @@ struct HabitRowView: View {
                 Label("Archive", systemImage: "archivebox")
             }
             .accessibilityIdentifier(AccessibilityID.Today.archiveButton)
+        }
+        if let onDelete {
+            Button(role: .destructive, action: onDelete) {
+                Label("Delete", systemImage: "trash")
+            }
+            .accessibilityIdentifier(AccessibilityID.Today.deleteButton)
         }
     }
 

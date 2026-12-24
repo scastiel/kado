@@ -98,19 +98,23 @@ struct HabitLifecycleTests {
         #expect(try completionCount(in: context) == 0)
     }
 
-    @Test("delete leaves other habits and their completions alone")
-    func deleteIsScopedToOneHabit() throws {
+    @Test("direct and archived delete persist only the target's removal", arguments: [false, true])
+    func deleteIsScopedToOneHabit(archived: Bool) throws {
         let container = try makeContainer()
         let context = container.mainContext
-        let doomed = try insertHabit(named: "Mistake", completions: 2, archivedAt: .now, into: context)
+        let doomed = try insertHabit(
+            named: "Mistake", completions: 2, archivedAt: archived ? .now : nil, into: context
+        )
         let kept = try insertHabit(named: "Keep", completions: 5, into: context)
+        let keptHistory = Set((kept.completions ?? []).map(\.id))
 
         HabitLifecycle().delete(doomed, in: context)
 
-        let habits = try context.fetch(FetchDescriptor<HabitRecord>())
+        let reader = ModelContext(container)
+        let habits = try reader.fetch(FetchDescriptor<HabitRecord>())
         #expect(habits.map(\.id) == [kept.id])
-        #expect(try completionCount(in: context) == 5)
-        #expect(habits.first?.completions?.count == 5)
+        #expect(try completionCount(in: reader) == 5)
+        #expect(Set((habits.first?.completions ?? []).map(\.id)) == keptHistory)
     }
 
     @Test("archive then unarchive round-trips to an active habit")

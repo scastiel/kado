@@ -16,6 +16,7 @@ import KadoCore
 /// values is the one that hears a value-only save (issue #124).
 struct HabitDetailLoader: View {
     let habitID: UUID
+    var isSplitDetail = false
 
     /// Deliberately unfiltered. A `#Predicate` matching on `UUID` is
     /// exactly the kind of thing this project has been bitten by
@@ -36,6 +37,7 @@ struct HabitDetailLoader: View {
             HabitDetailView(
                 habit: record.snapshot,
                 completions: (record.completions ?? []).compactMap(\.snapshot),
+                isSplitDetail: isSplitDetail,
                 resolveRecord: { allHabits.first { $0.id == habitID } }
             )
         } else {

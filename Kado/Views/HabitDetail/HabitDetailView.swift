@@ -4,11 +4,8 @@ import KadoCore
 
 /// Detail screen for a single habit. Shows score, streak, frequency,
 /// type, and a current-month completion grid. Toolbar actions open
-/// the edit sheet and present an archive confirmation dialog. Once
-/// the habit is archived the screen is read-only and the toolbar
-/// offers **Unarchive** and a confirmed **Delete** instead — the
-/// only place besides Settings › Archived habits that deletes, by
-/// design (issue #99).
+/// the edit sheet or offer Archive and a confirmed Delete. Archived
+/// habits stay read-only, with Unarchive and Delete in the toolbar.
 ///
 /// Renders from value-type snapshots and never stores a
 /// `HabitRecord`. `HabitDetailLoader` re-resolving the id on every
@@ -38,6 +35,7 @@ import KadoCore
 struct HabitDetailView: View {
     let habit: Habit
     let completions: [Completion]
+    var isSplitDetail = false
 
     /// The live record, looked up in `HabitDetailLoader`'s `@Query`.
     /// Called from mutations only, never from `body` — see the type
@@ -56,7 +54,7 @@ struct HabitDetailView: View {
     @State private var showingEdit = false
     @State private var showingPause = false
     @State private var showingArchiveConfirmation = false
-    @State private var showingDeleteConfirmation = false
+    @State private var confirmingDeletion: HabitDeletionTarget?
     @State private var showingTimerSheet = false
     @State private var showingScoreInfo = false
     @State private var editingDay: Date? = nil
@@ -163,16 +161,6 @@ struct HabitDetailView: View {
                     }
                     .accessibilityIdentifier(AccessibilityID.HabitDetail.unarchiveButton)
                 }
-                ToolbarItem(placement: .secondaryAction) {
-                    Button(
-                        String(localized: "Delete"),
-                        systemImage: "trash",
-                        role: .destructive
-                    ) {
-                        showingDeleteConfirmation = true
-                    }
-                    .accessibilityIdentifier(AccessibilityID.HabitDetail.deleteButton)
-                }
             } else {
                 ToolbarItem(placement: .primaryAction) {
                     Button(String(localized: "Edit")) {
@@ -202,6 +190,12 @@ struct HabitDetailView: View {
                         showingArchiveConfirmation = true
                     }
                 }
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button(String(localized: "Delete"), systemImage: "trash", role: .destructive) {
+                    confirmingDeletion = HabitDeletionTarget(id: habit.id, name: habit.name)
+                }
+                .accessibilityIdentifier(AccessibilityID.HabitDetail.deleteButton)
             }
         }
         .sheet(isPresented: $showingEdit) {
@@ -233,19 +227,11 @@ struct HabitDetailView: View {
         } message: {
             Text("Archived habits leave Today but keep their history. You can find them in Settings › Archived habits.")
         }
-        .confirmationDialog(
-            Text("Delete “\(habit.name)”?"),
-            isPresented: $showingDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "Delete"), role: .destructive) {
-                delete()
-            }
-            .accessibilityIdentifier(AccessibilityID.HabitDetail.deleteConfirmButton)
-            Button(String(localized: "Cancel"), role: .cancel) {}
-        } message: {
-            Text("This permanently deletes the habit and all of its history. This can’t be undone.")
-        }
+        .confirmHabitDeletion(
+            $confirmingDeletion,
+            confirmID: AccessibilityID.HabitDetail.deleteConfirmButton,
+            perform: delete
+        )
     }
 
     /// The instant to stamp on anything logged right now — see the
@@ -270,13 +256,12 @@ struct HabitDetailView: View {
         dismiss()
     }
 
-    /// Pops before the loader can re-resolve an id that no longer
-    /// exists and swap this screen for `HabitUnavailableView`.
-    private func delete() {
-        guard let record else { return }
+    private func delete(_ id: UUID) {
+        guard let record, record.id == id else { return }
         HabitLifecycle().delete(record, in: modelContext)
         WidgetReloader.reloadAll(using: modelContext)
-        dismiss()
+        // Pop a pushed detail; the split view selects the next row itself.
+        if !isSplitDetail { dismiss() }
     }
 
     // MARK: - Quick-log

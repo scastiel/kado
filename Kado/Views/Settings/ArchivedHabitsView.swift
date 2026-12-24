@@ -8,9 +8,8 @@ import KadoCore
 ///
 /// Before this screen existed, Archive was indistinguishable from
 /// Delete — the habit vanished from every list and nothing offered it
-/// back (issue #99). Delete lives here and only here: Today's menu and
-/// the active detail keep Archive as their one destructive action, and
-/// it is the recoverable one. Deleting is two steps by design.
+/// back (issue #99). Archive keeps the history; Delete is permanent
+/// and asks for confirmation, just as on Today and in habit detail.
 ///
 /// The list is a `List`, so `.swipeActions` fires on its rows (issue
 /// #87); the long-press menu and the VoiceOver actions carry the same

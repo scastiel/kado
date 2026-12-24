@@ -5,10 +5,10 @@ import KadoCore
 /// The Today tab — lists habits due today and handles tap-to-toggle
 /// for binary and negative habits, inline counter / timer logging,
 /// and a long-press context menu for the secondary actions
-/// (specific-value sheets, edit, archive).
+/// (specific-value sheets, edit, archive and delete).
 ///
 /// Every piece of state this view retains — the list rows, the
-/// navigation path, the presented sheet, the pending archive
+/// navigation path, the presented sheet, the pending lifecycle
 /// confirmation — holds a habit **id**, never a `HabitRecord`. A
 /// dev-mode `ModelContainer` swap invalidates every managed object the
 /// previous store vended, and SwiftUI re-reads its retained data
@@ -48,6 +48,7 @@ struct TodayView: View {
     @State private var selectedHabitID: UUID?
     @State private var sheet: TodaySheet?
     @State private var confirmingArchiveOf: UUID?
+    @State private var confirmingDeletion: HabitDeletionTarget?
     /// The latest `−` / `+` / `+5m` tap, for the haptic. Recorded by
     /// the mutation rather than observed on the row: a row keyed on
     /// its own value ticks when the day rolls over or a sync lands,
@@ -125,6 +126,11 @@ struct TodayView: View {
         } message: { _ in
             Text("Archived habits leave Today but keep their history. You can find them in Settings › Archived habits.")
         }
+        .confirmHabitDeletion($confirmingDeletion, confirmID: AccessibilityID.Today.deleteConfirmButton) { id in
+            guard let record = record(for: id) else { return }
+            HabitLifecycle().delete(record, in: modelContext)
+            WidgetReloader.reloadAll(using: modelContext)
+        }
     }
 
     // MARK: - Layouts
@@ -173,7 +179,7 @@ struct TodayView: View {
                     // Keyed by habit, so the detail's own state — the
                     // month its calendar shows — starts over when the
                     // selection moves instead of carrying across.
-                    HabitDetailLoader(habitID: habitID)
+                    HabitDetailLoader(habitID: habitID, isSplitDetail: true)
                         .id(habitID)
                 }
             }
@@ -314,7 +320,7 @@ struct TodayView: View {
                         Text("Not scheduled today")
                             .foregroundStyle(Color.kadoForegroundSecondary)
                     } footer: {
-                        Text("Tap to open detail, or long-press to edit or archive.")
+                        Text("Tap to open detail, or long-press for more actions.")
                             .foregroundStyle(Color.kadoForegroundSecondary)
                     }
                 }
@@ -376,6 +382,7 @@ struct TodayView: View {
             onOpenDetail: { openDetail(item.id) },
             onEdit: { sheet = .editHabit(item.id) },
             onArchive: { confirmingArchiveOf = item.id },
+            onDelete: { confirmingDeletion = HabitDeletionTarget(id: item.id, name: item.habit.name) },
             onManagePause: { sheet = .pauseHabit(item.id) },
             isPaused: item.habit.isPaused(on: today, calendar: calendar),
             hasUpcomingPause: item.habit.pauses.contains {
