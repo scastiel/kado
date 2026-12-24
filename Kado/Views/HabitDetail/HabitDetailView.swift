@@ -35,7 +35,6 @@ import KadoCore
 struct HabitDetailView: View {
     let habit: Habit
     let completions: [Completion]
-    var isSplitDetail = false
 
     /// The live record, looked up in `HabitDetailLoader`'s `@Query`.
     /// Called from mutations only, never from `body` — see the type
@@ -260,8 +259,7 @@ struct HabitDetailView: View {
         guard let record, record.id == id else { return }
         HabitLifecycle().delete(record, in: modelContext)
         WidgetReloader.reloadAll(using: modelContext)
-        // Pop a pushed detail; the split view selects the next row itself.
-        if !isSplitDetail { dismiss() }
+        dismiss()
     }
 
     // MARK: - Quick-log

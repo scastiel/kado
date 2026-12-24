@@ -179,7 +179,7 @@ struct TodayView: View {
                     // Keyed by habit, so the detail's own state — the
                     // month its calendar shows — starts over when the
                     // selection moves instead of carrying across.
-                    HabitDetailLoader(habitID: habitID, isSplitDetail: true)
+                    HabitDetailLoader(habitID: habitID)
                         .id(habitID)
                 }
             }
