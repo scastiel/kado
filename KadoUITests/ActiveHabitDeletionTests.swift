@@ -3,13 +3,16 @@ import XCTest
 /// Exercise the two direct entry points on disposable, disk-backed stores.
 final class ActiveHabitDeletionTests: KadoUITestCase {
     @MainActor
-    func testTodayDeleteCanBeCancelledAndConfirmedWithoutArchiving() {
-        let app = launchApp(seedProduction: true)
+    func testCancellingTodayDeleteKeepsTheSameProgress() {
+        let app = launchApp(seedProduction: true, seedForScreenshots: true)
         waitForTodayRows(in: app)
         let row = waterRow(in: app)
         scrollClearOfTabBar(row, in: app)
         let id = row.identifier
-        let value = row.value as? String
+        let progress = todayRows(in: app).matching(NSPredicate(
+            format: "identifier == %@ AND value BEGINSWITH %@", id, "5 of 8"
+        )).firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
 
         openRowDelete(row, in: app)
         let alert = deletionAlert(in: app)
@@ -17,8 +20,19 @@ final class ActiveHabitDeletionTests: KadoUITestCase {
         alert.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
         XCTAssertTrue(row.exists)
-        XCTAssertEqual(row.value as? String, value)
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
         capture(app, "today-delete-cancelled")
+    }
+
+    // Keep one context menu per test. On iOS 27 each interaction with
+    // an open menu can consume a minute of the 180-second allowance.
+    @MainActor
+    func testTodayDeletePersistsWithoutArchiving() {
+        let app = launchApp(seedProduction: true, seedForScreenshots: true)
+        waitForTodayRows(in: app)
+        let row = waterRow(in: app)
+        scrollClearOfTabBar(row, in: app)
+        let id = row.identifier
 
         openRowDelete(row, in: app)
         let confirm = deletionAlert(in: app).buttons[AccessibilityID.Today.deleteConfirmButton].firstMatch
@@ -42,7 +56,7 @@ final class ActiveHabitDeletionTests: KadoUITestCase {
 
     @MainActor
     func testActiveDetailDeleteReturnsToTodayOrSelectsAnotherHabit() {
-        let app = launchApp(seedProduction: true)
+        let app = launchApp(seedProduction: true, seedForScreenshots: true)
         waitForTodayRows(in: app)
         let score = app.buttons[AccessibilityID.HabitDetail.scoreCard].firstMatch
         let split = score.waitForExistence(timeout: 3)
@@ -65,6 +79,11 @@ final class ActiveHabitDeletionTests: KadoUITestCase {
         XCTAssertTrue(counter.waitForNonExistence(timeout: 10))
         if split {
             XCTAssertTrue(score.waitForExistence(timeout: 5), "Select a remaining habit in the detail column.")
+            // Read the name from the detail, never the sidebar's static text.
+            openDetailDelete(in: app)
+            let next = deletionAlert(named: "Morning meditation", in: app)
+            next.buttons["Cancel"].firstMatch.tap()
+            XCTAssertTrue(next.waitForNonExistence(timeout: 5))
         } else {
             XCTAssertFalse(score.exists, "Pop the deleted habit's detail on iPhone.")
         }
@@ -93,10 +112,46 @@ final class ActiveHabitDeletionTests: KadoUITestCase {
         XCTAssertFalse(row.exists)
         XCTAssertFalse(score.exists)
         capture(app, "last-habit-deleted")
+        app.terminate()
+        let reopened = launchApp(resetState: false)
+        XCTAssertTrue(reopened.buttons["Create your first habit"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(todayRows(in: reopened).firstMatch.exists)
     }
 
     @MainActor
-    private func openDetailDelete(in app: XCUIApplication) {
+    func testArchivedDetailDeleteInFrenchCanBeCancelledThenConfirmed() {
+        let app = launchApp(seedProduction: true, language: "fr", locale: "fr_FR", archiveFirstHabit: true)
+        waitForTodayRows(in: app)
+        tapTab(.settings, in: app)
+        let entry = app.descendants(matching: .any)[AccessibilityID.Settings.archivedRow].firstMatch
+        scrollTo(entry, in: app)
+        entry.tap()
+        let row = elements(withIdentifierPrefix: AccessibilityID.Archived.rowPrefix, in: app).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        let unarchive = app.buttons[AccessibilityID.HabitDetail.unarchiveButton].firstMatch
+        for cancel in [true, false] {
+            XCTAssertTrue(unarchive.waitForExistence(timeout: 5))
+            openDetailDelete(in: app, french: true)
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 5))
+            XCTAssertTrue(alert.staticTexts["Supprimer « Salle de sport » ?"].exists)
+            XCTAssertTrue(alert.staticTexts["L'habitude et tout son historique seront supprimés définitivement. Cette action est irréversible."].exists)
+            let confirm = alert.buttons[AccessibilityID.HabitDetail.deleteConfirmButton].firstMatch
+            XCTAssertEqual(confirm.label, "Supprimer")
+            if cancel {
+                alert.buttons["Annuler"].firstMatch.tap()
+            } else {
+                confirm.tap()
+            }
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        }
+        XCTAssertTrue(app.staticTexts["Aucune habitude archivée"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(row.exists)
+    }
+
+    @MainActor
+    private func openDetailDelete(in app: XCUIApplication, french: Bool = false) {
         let delete = app.buttons[AccessibilityID.HabitDetail.deleteButton].firstMatch
         if delete.exists && delete.isHittable {
             delete.tap()
@@ -106,15 +161,14 @@ final class ActiveHabitDeletionTests: KadoUITestCase {
         // SwiftUI's secondary toolbar actions live under the system More
         // button on iPhone. The OS may expose its UIKit menu items by
         // label rather than carrying SwiftUI's button identifier through.
-        // Our test launches in English. Do not select any other action.
-        let more = app.buttons["More"].firstMatch
+        let more = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "More", "Plus")).firstMatch
         XCTAssertTrue(more.waitForExistence(timeout: 5))
         more.tap()
         capture(app, "active-detail-menu")
 
         let menuDelete = app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier == %@ OR label == %@",
-            AccessibilityID.HabitDetail.deleteButton, "Delete"
+            AccessibilityID.HabitDetail.deleteButton, french ? "Supprimer" : "Delete"
         )).firstMatch
         guard menuDelete.waitForExistence(timeout: 5), menuDelete.isHittable else {
             // Retain the actual menu hierarchy even where the provider

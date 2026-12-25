@@ -110,6 +110,57 @@ final class DayEditPopoverTests: KadoUITestCase {
         )
     }
 
+    // Keep the original display tests above. A stale popover can send
+    // the same absolute value twice, while a stale quick-log may still
+    // save every tap. Check both surfaces against the same row on disk.
+    @MainActor
+    func testCounterStepsSurviveRelaunchOnTheSameHabit() {
+        checkStepsAfterRelaunch(counter: true)
+    }
+
+    @MainActor
+    func testTimerStepsSurviveRelaunchOnTheSameHabit() {
+        checkStepsAfterRelaunch(counter: false)
+    }
+
+    @MainActor
+    private func checkStepsAfterRelaunch(counter: Bool) {
+        let app = launchApp(seedProduction: true)
+        waitForTodayRows(in: app)
+        let name = counter ? "Drink water" : "Read"
+        let row = todayRows(in: app).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        scrollTo(row, in: app)
+        let id = row.identifier
+        let marker = counter ? AccessibilityID.HabitDetail.quickLogIncrement : AccessibilityID.HabitDetail.logSessionButton
+        let steps = counter ? 3 : 2
+        for pass in 0...1 {
+            let current = pass == 0 ? app : launchApp(resetState: false)
+            let sameRow = todayRows(in: current).matching(identifier: id).firstMatch
+            waitForTodayRows(in: current)
+            scrollTo(sameRow, in: current)
+            sameRow.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
+            let button = current.buttons[marker].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10))
+            if counter {
+                let quick = current.staticTexts[AccessibilityID.HabitDetail.quickLogValue].firstMatch
+                if pass == 0 {
+                    XCTAssertTrue(waited(for: quick, toRead: "0"))
+                    for _ in 0..<steps { button.tap() }
+                }
+                XCTAssertTrue(waited(for: quick, toRead: String(steps)), "Quick-log, pass \(pass): \(quick.label)")
+            }
+            openDayEditPopover(daysAgo: 2, in: current)
+            let value = current.staticTexts[AccessibilityID.DayEdit.value].firstMatch
+            XCTAssertTrue(value.waitForExistence(timeout: 10))
+            if pass == 0 {
+                XCTAssertEqual(number(in: value), "0")
+                for _ in 0..<steps { tapDayEditIncrement(in: current) }
+            }
+            XCTAssertTrue(waited(for: value, toRead: String(steps)), "Popover, pass \(pass): \(value.label)")
+            if pass == 0 { current.terminate() }
+        }
+    }
+
     /// Done saves the note and closes the popover (#127); reopening
     /// the day shows the note back.
     @MainActor

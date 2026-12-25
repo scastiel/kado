@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+import UserNotifications
 @testable import Kado
 import KadoCore
 
@@ -115,6 +116,44 @@ struct HabitLifecycleTests {
         #expect(habits.map(\.id) == [kept.id])
         #expect(try completionCount(in: reader) == 5)
         #expect(Set((habits.first?.completions ?? []).map(\.id)) == keptHistory)
+    }
+
+    @Test("Deleting one of two identically named habits removes only its widget rows and reminders")
+    func deleteRefreshesSnapshotsAndReminders() async throws {
+        let container = try makeContainer()
+        let context = container.mainContext
+        let now = TestCalendar.referenceDate
+        let first = HabitRecord(name: "Read", createdAt: TestCalendar.day(-3), remindersEnabled: true)
+        let second = HabitRecord(name: "Read", createdAt: TestCalendar.day(-3), remindersEnabled: true)
+        context.insert(first)
+        context.insert(second)
+        try context.save()
+        let removedID = first.id
+        let keptID = second.id
+        let center = FakeUserNotificationCenter()
+        let scheduler = DefaultNotificationScheduler(center: center, calendar: TestCalendar.utc, now: { now })
+        await scheduler.rescheduleAll(habits: [first.snapshot, second.snapshot], completions: [])
+        let before = Set(center.pending.map(\.identifier))
+        let prefix = DefaultNotificationScheduler.identifierPrefix
+        let kept = before.filter { $0.hasPrefix(prefix + keptID.uuidString + ".") }
+        #expect(!kept.isEmpty)
+        #expect(before.contains { $0.hasPrefix(prefix + removedID.uuidString + ".") })
+
+        HabitLifecycle().delete(first, in: context)
+        let reader = ModelContext(container)
+        let survivors = try reader.fetch(FetchDescriptor<HabitRecord>())
+        await scheduler.rescheduleAll(habits: survivors.map(\.snapshot), completions: [])
+        #expect(Set(center.pending.map(\.identifier)) == kept)
+        let series = WidgetSnapshotBuilder.buildSeries(
+            from: reader, asOf: now, calendar: TestCalendar.utc, horizonDays: 3
+        )
+        #expect(series.days.count == 3)
+        for day in series.days {
+            #expect(day.habits.map(\.id) == [keptID])
+            #expect(day.today.map(\.id) == [keptID])
+            #expect(day.matrix.map(\.habit.id) == [keptID])
+            #expect(day.totalDueToday == 1)
+        }
     }
 
     @Test("archive then unarchive round-trips to an active habit")
