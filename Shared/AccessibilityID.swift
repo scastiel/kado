@@ -97,6 +97,8 @@ enum AccessibilityID {
         /// "Archiver" on the French simulator.
         static let archiveButton = "today.archive"
         static let archiveConfirmButton = "today.archive.confirm"
+        static let deleteButton = "today.delete"
+        static let deleteConfirmButton = "today.delete.confirm"
     }
 
     /// The counter-log and timer-log sheets (`CounterLogSheet`,
@@ -165,9 +167,8 @@ enum AccessibilityID {
         /// Identified rather than matched on its label, which is
         /// "Supprimer" on the French simulator.
         static let historyDeleteButton = "habitDetail.history.delete"
-        /// The archived detail's toolbar: Unarchive replaces Edit as
-        /// the primary action, Delete sits in the overflow menu, and
-        /// the dialog Delete opens has its own destructive button.
+        /// Unarchive is only available for archived habits; Delete and
+        /// its separate confirmation are available in either state.
         static let unarchiveButton = "habitDetail.unarchive"
         static let deleteButton = "habitDetail.delete"
         static let deleteConfirmButton = "habitDetail.delete.confirm"
