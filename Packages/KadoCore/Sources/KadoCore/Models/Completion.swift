@@ -12,8 +12,9 @@ public struct Completion: Identifiable, Hashable, Sendable {
     public let id: UUID
     public var habitID: UUID
     public var date: Date
-    /// Gregorian YYYYMMDD, absent on snapshots from pre-V6 clients.
+    /// Gregorian YYYYMMDD. A legacy snapshot can arrive before backfill.
     public var logicalDay: Int?
+    public var isDayEstimated: Bool
     public var value: Double
     public var note: String?
 
@@ -37,6 +38,7 @@ public struct Completion: Identifiable, Hashable, Sendable {
         habitID: UUID,
         date: Date,
         logicalDay: Int? = nil,
+        isDayEstimated: Bool = false,
         value: Double = 1.0,
         note: String? = nil
     ) {
@@ -44,18 +46,19 @@ public struct Completion: Identifiable, Hashable, Sendable {
         self.habitID = habitID
         self.date = date
         self.logicalDay = logicalDay
+        self.isDayEstimated = isDayEstimated
         self.value = value
         self.note = note
     }
 
     /// Compare days without constructing a local midnight for every pair
     /// during history sorting and repeated schedule lookups.
-    public var dayNumber: Int {
-        logicalDay ?? CalendarDay.estimate(for: date)
+    public func dayNumber(in calendar: Calendar) -> Int {
+        logicalDay ?? CalendarDay.number(for: date, calendar: calendar)
     }
 
     public func day(in calendar: Calendar) -> Date {
-        CalendarDay.date(for: dayNumber, calendar: calendar)
+        CalendarDay.date(for: dayNumber(in: calendar), calendar: calendar)
     }
 
     public static func == (lhs: Completion, rhs: Completion) -> Bool {

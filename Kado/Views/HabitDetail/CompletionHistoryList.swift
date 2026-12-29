@@ -32,7 +32,9 @@ struct CompletionHistoryList: View {
     @Environment(\.today) private var today
 
     private var sortedCompletions: [Completion] {
-        completions.sorted { ($0.dayNumber, $0.date) > ($1.dayNumber, $1.date) }
+        completions.sorted {
+            ($0.dayNumber(in: calendar), $0.date) > ($1.dayNumber(in: calendar), $1.date)
+        }
     }
 
     var body: some View {

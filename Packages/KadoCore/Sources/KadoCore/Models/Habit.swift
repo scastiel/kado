@@ -60,7 +60,7 @@ public struct Habit: Identifiable, Hashable, Sendable {
         if case .negative = type { return createdAt }
         let earliest = completions
             .filter { $0.habitID == id && $0.value > 0 }
-            .map(\.dayNumber)
+            .map { $0.dayNumber(in: calendar) }
             .min()
         return earliest.map { CalendarDay.date(for: $0, calendar: calendar) } ?? createdAt
     }

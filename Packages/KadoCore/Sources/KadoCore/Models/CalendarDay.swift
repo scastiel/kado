@@ -2,18 +2,6 @@ import Foundation
 
 /// Gregorian YYYYMMDD, independent of the device calendar and time zone.
 enum CalendarDay {
-    // Older clients stored only the instant. Use UTC for a consistent estimate
-    // across devices, leaving the missing day explicit in the store and backups.
-    static func resolve(_ day: Int?, timestamp: Date, calendar: Calendar) -> Date {
-        date(for: day ?? estimate(for: timestamp), calendar: calendar)
-    }
-
-    static func estimate(for timestamp: Date) -> Int {
-        number(for: timestamp, calendar: utc)
-    }
-
-    private static let utc = gregorian(in: .gmt)
-
     static func date(for day: Int, calendar: Calendar) -> Date {
         let local = gregorian(in: calendar.timeZone)
         return local.date(from: DateComponents(

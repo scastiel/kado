@@ -6,6 +6,8 @@ public struct CompletionBackup: Hashable, Codable, Sendable {
     public var id: UUID
     public var date: Date
     public var logicalDay: Int?
+    /// Present only for days inferred from a legacy timestamp.
+    public var isDayEstimated: Bool?
     public var value: Double
     public var note: String?
 
@@ -13,12 +15,14 @@ public struct CompletionBackup: Hashable, Codable, Sendable {
         id: UUID,
         date: Date,
         logicalDay: Int? = nil,
+        isDayEstimated: Bool? = nil,
         value: Double = 1.0,
         note: String? = nil
     ) {
         self.id = id
         self.date = date
         self.logicalDay = logicalDay
+        self.isDayEstimated = isDayEstimated
         self.value = value
         self.note = note
     }
@@ -30,6 +34,7 @@ public extension CompletionBackup {
             id: completion.id,
             date: completion.date,
             logicalDay: completion.logicalDay,
+            isDayEstimated: completion.isDayEstimated ? true : nil,
             value: completion.value,
             note: completion.note
         )
@@ -41,6 +46,7 @@ public extension CompletionBackup {
             habitID: habitID,
             date: date,
             logicalDay: logicalDay,
+            isDayEstimated: isDayEstimated ?? (logicalDay == nil),
             value: value,
             note: note
         )

@@ -59,8 +59,12 @@ nonisolated public struct CSVBackupCoder: Sendable {
         let includesDays = document.habits.contains { habit in
             habit.completions.contains { $0.logicalDay != nil }
         }
+        let includesEstimates = document.habits.contains { habit in
+            habit.completions.contains { $0.isDayEstimated == true }
+        }
         var header = includesPauses ? Self.columnsWithPauses : Self.columns
         if includesDays { header.append("completion_day") }
+        if includesEstimates { header.append("completion_day_estimated") }
         var rows: [[String]] = [header]
 
         for habit in document.habits {
@@ -89,7 +93,8 @@ nonisolated public struct CSVBackupCoder: Sendable {
             }
 
             if habit.completions.isEmpty {
-                rows.append(metadata + ["", "", "", ""] + pauseField + (includesDays ? [""] : []))
+                let row = metadata + ["", "", "", ""] + pauseField
+                rows.append(row + Array(repeating: "", count: header.count - row.count))
             } else {
                 for completion in habit.completions {
                     var row = metadata + [
@@ -99,6 +104,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
                         completion.note ?? ""
                     ] + pauseField
                     if includesDays { row.append(completion.logicalDay.map(String.init) ?? "") }
+                    if includesEstimates { row.append(String(completion.isDayEstimated == true)) }
                     rows.append(row)
                 }
             }
@@ -124,8 +130,10 @@ nonisolated public struct CSVBackupCoder: Sendable {
         }
 
         guard let header = rows.first else { throw BackupError.invalidCSV }
-        let includesDays = header.last == "completion_day"
-        let base = includesDays ? Array(header.dropLast()) : header
+        let includesEstimates = header.last == "completion_day_estimated"
+        let dayHeader = includesEstimates ? Array(header.dropLast()) : header
+        let includesDays = dayHeader.last == "completion_day"
+        let base = includesDays ? Array(dayHeader.dropLast()) : dayHeader
         guard base == Self.columns || base == Self.columnsWithPauses else {
             throw BackupError.invalidCSV
         }
@@ -198,11 +206,13 @@ nonisolated public struct CSVBackupCoder: Sendable {
 
             let dayField = includesDays ? row[base.count] : ""
             let logicalDay = dayField.isEmpty ? nil : try Self.decodeInt(dayField)
+            let estimated = includesEstimates ? try Self.decodeBool(row[dayHeader.count]) : false
             habits[habitID]?.completions.append(
                 CompletionBackup(
                     id: completionID,
                     date: try Self.decodeDate(row[13]),
                     logicalDay: logicalDay,
+                    isDayEstimated: estimated ? true : nil,
                     value: value,
                     note: row[15].isEmpty ? nil : row[15]
                 )

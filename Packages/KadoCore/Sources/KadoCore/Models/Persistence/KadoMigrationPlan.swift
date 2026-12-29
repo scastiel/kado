@@ -26,10 +26,31 @@ public enum KadoMigrationPlan: SchemaMigrationPlan {
                 fromVersion: KadoSchemaV4.self,
                 toVersion: KadoSchemaV5.self
             ),
-            .lightweight(
+            .custom(
                 fromVersion: KadoSchemaV5.self,
-                toVersion: KadoSchemaV6.self
+                toVersion: KadoSchemaV6.self,
+                willMigrate: nil,
+                didMigrate: { context in
+                    try fillMissingCompletionDays(in: context)
+                }
             )
         ]
+    }
+
+    /// Older clients can keep contributing records through CloudKit after
+    /// schema migration. A missing day is the per-record migration marker.
+    public static func fillMissingCompletionDays(
+        in context: ModelContext,
+        calendar: Calendar = .current
+    ) throws {
+        let missing = FetchDescriptor<CompletionRecord>(
+            predicate: #Predicate { $0.logicalDay == nil }
+        )
+        let records = try context.fetch(missing)
+        guard !records.isEmpty else { return }
+        for record in records {
+            record.fillMissingDay(calendar: calendar)
+        }
+        try context.save()
     }
 }

@@ -27,7 +27,11 @@ public protocol BackupImporting: Sendable {
 /// Production importer.
 @MainActor
 public struct DefaultBackupImporter: BackupImporting {
-    public init() {}
+    private let calendar: Calendar
+
+    public init(calendar: Calendar = .autoupdatingCurrent) {
+        self.calendar = calendar
+    }
 
     public func parse(data: Data) throws -> BackupDocument {
         let decoder = JSONDecoder()
@@ -108,7 +112,12 @@ public struct DefaultBackupImporter: BackupImporting {
             for completionBackup in habitBackup.completions {
                 if let existingCompletion = existingCompletions[completionBackup.id] {
                     existingCompletion.date = completionBackup.date
-                    existingCompletion.logicalDay = completionBackup.logicalDay ?? existingCompletion.logicalDay
+                    if let day = completionBackup.logicalDay {
+                        existingCompletion.logicalDay = day
+                        existingCompletion.isDayEstimated = completionBackup.isDayEstimated ?? false
+                    } else {
+                        existingCompletion.fillMissingDay(calendar: calendar)
+                    }
                     existingCompletion.value = completionBackup.value
                     existingCompletion.note = completionBackup.note
                     summary.updatedCompletions += 1
@@ -116,11 +125,15 @@ public struct DefaultBackupImporter: BackupImporting {
                     let completion = CompletionRecord(
                         id: completionBackup.id,
                         date: completionBackup.date,
+                        calendar: calendar,
                         value: completionBackup.value,
                         note: completionBackup.note,
                         habit: record
                     )
-                    completion.logicalDay = completionBackup.logicalDay
+                    if let day = completionBackup.logicalDay {
+                        completion.logicalDay = day
+                    }
+                    completion.isDayEstimated = completionBackup.isDayEstimated ?? (completionBackup.logicalDay == nil)
                     context.insert(completion)
                     summary.newCompletions += 1
                 }

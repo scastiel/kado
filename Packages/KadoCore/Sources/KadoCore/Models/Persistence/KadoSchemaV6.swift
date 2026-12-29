@@ -115,6 +115,7 @@ public extension KadoSchemaV6 {
         public var date: Date = Date()
         /// YYYYMMDD. A missing key identifies a pre-V6 or older-client write.
         public var logicalDay: Int?
+        public var isDayEstimated: Bool = false
         public var value: Double = 1.0
         public var note: String?
         public var habit: HabitRecord?
@@ -136,7 +137,16 @@ public extension KadoSchemaV6 {
         }
 
         public func day(in calendar: Calendar) -> Date {
-            CalendarDay.resolve(logicalDay, timestamp: date, calendar: calendar)
+            guard let logicalDay else { return calendar.startOfDay(for: date) }
+            return CalendarDay.date(for: logicalDay, calendar: calendar)
+        }
+
+        /// Legacy timestamps already incorporate the rollover. Capture their
+        /// displayed day once, including for records synced after the upgrade.
+        func fillMissingDay(calendar: Calendar) {
+            guard logicalDay == nil else { return }
+            logicalDay = CalendarDay.number(for: date, calendar: calendar)
+            isDayEstimated = true
         }
 
         /// Projects to a value-type `Completion`, or `nil` when the
@@ -152,6 +162,7 @@ public extension KadoSchemaV6 {
                 habitID: habitID,
                 date: date,
                 logicalDay: logicalDay,
+                isDayEstimated: isDayEstimated,
                 value: value,
                 note: note
             )
