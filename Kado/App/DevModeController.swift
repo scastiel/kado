@@ -92,7 +92,7 @@ final class DevModeController {
     }
 
     private func makeDevContainer() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KadoSchemaV5.self)
+        let schema = Schema(versionedSchema: KadoSchemaV6.self)
         let configuration = ModelConfiguration(
             schema: schema,
             url: devStoreURL,

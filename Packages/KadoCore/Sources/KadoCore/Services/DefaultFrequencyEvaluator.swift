@@ -87,7 +87,7 @@ public struct DefaultFrequencyEvaluator: FrequencyEvaluating {
                 // zeroed record behind when the day carries a note, and
                 // an unchecked day is not a completion.
                 guard completion.habitID == habit.id, completion.value > 0 else { return }
-                let completionDay = calendar.startOfDay(for: completion.date)
+                let completionDay = completion.day(in: calendar)
                 if completionDay >= windowStart && completionDay <= windowEnd {
                     count += 1
                 }

@@ -187,7 +187,7 @@ enum ScreenshotSeed {
             guard let logged = value(daysAgo) else { continue }
             context.insert(
                 CompletionRecord(
-                    date: day(-daysAgo, from: today, calendar), value: logged, habit: habit
+                    date: day(-daysAgo, from: today, calendar), calendar: calendar, value: logged, habit: habit
                 )
             )
         }

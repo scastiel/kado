@@ -12,7 +12,7 @@ struct CompletionTogglerTests {
     init() throws {
         container = try ModelContainer(
             for: HabitRecord.self, CompletionRecord.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
     }
 
@@ -134,7 +134,7 @@ struct CompletionTogglerTests {
         let utcEvening = Calendar(identifier: .gregorian).date(from: components)!
         let parisToday = paris.date(byAdding: .day, value: -1, to: utcEvening)! // Paris April 13
 
-        let existingOnParisApril14 = CompletionRecord(date: utcEvening, value: 1, habit: habit)
+        let existingOnParisApril14 = CompletionRecord(date: utcEvening, calendar: paris, value: 1, habit: habit)
         container.mainContext.insert(existingOnParisApril14)
         try container.mainContext.save()
 

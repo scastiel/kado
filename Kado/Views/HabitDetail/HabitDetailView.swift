@@ -351,7 +351,7 @@ struct HabitDetailView: View {
 
     /// The snapshotted completion covering a day, if there is one.
     private func completion(on day: Date) -> Completion? {
-        completions.first { calendar.isDate($0.date, inSameDayAs: day) }
+        completions.first { calendar.isDate($0.day(in: calendar), inSameDayAs: day) }
     }
 
     private func currentValue(on day: Date) -> Double {

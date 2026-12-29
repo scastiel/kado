@@ -112,7 +112,7 @@ struct CounterLogSheet: View {
 
     private func todayValue() -> Int {
         let existing = habit.completions?.first {
-            calendar.isDate($0.date, inSameDayAs: today)
+            calendar.isDate($0.day(in: calendar), inSameDayAs: today)
         }
         return Int(existing?.value ?? 0)
     }

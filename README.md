@@ -119,6 +119,13 @@ algorithm to native iOS — MIT, free, no account, no subscription.
 - **JSON and CSV export / import** — lossless backup of your data, in
   both formats, round-trip tested. Open a CSV backup in Numbers or
   Excel, edit it, bring it back in.
+
+  Completions keep the day you selected when you travel or change your
+  day start. CSV exports include that day as `completion_day` (YYYYMMDD)
+  alongside the timestamp. Older entries and backups only have a timestamp.
+  Kadō uses its UTC date as an estimate on every device. This can differ
+  from the day you logged, especially near midnight. The original timestamp
+  is preserved and the day field stays empty for these entries.
 - **Appearance** — choose the colours your habits wear: Kadō or
   Classic for free, and four more palettes (Muted, Vivid, Autumn,
   Monochrome sage) plus seven alternate app icons with the Supporter

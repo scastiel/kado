@@ -12,6 +12,8 @@ public struct Completion: Identifiable, Hashable, Sendable {
     public let id: UUID
     public var habitID: UUID
     public var date: Date
+    /// Gregorian YYYYMMDD, absent on snapshots from pre-V6 clients.
+    public var logicalDay: Int?
     public var value: Double
     public var note: String?
 
@@ -19,14 +21,41 @@ public struct Completion: Identifiable, Hashable, Sendable {
         id: UUID = UUID(),
         habitID: UUID,
         date: Date,
+        calendar: Calendar,
+        value: Double = 1.0,
+        note: String? = nil
+    ) {
+        self.init(
+            id: id, habitID: habitID, date: date,
+            logicalDay: CalendarDay.number(for: date, calendar: calendar),
+            value: value, note: note
+        )
+    }
+
+    public init(
+        id: UUID = UUID(),
+        habitID: UUID,
+        date: Date,
+        logicalDay: Int? = nil,
         value: Double = 1.0,
         note: String? = nil
     ) {
         self.id = id
         self.habitID = habitID
         self.date = date
+        self.logicalDay = logicalDay
         self.value = value
         self.note = note
+    }
+
+    /// Compare days without constructing a local midnight for every pair
+    /// during history sorting and repeated schedule lookups.
+    public var dayNumber: Int {
+        logicalDay ?? CalendarDay.estimate(for: date)
+    }
+
+    public func day(in calendar: Calendar) -> Date {
+        CalendarDay.date(for: dayNumber, calendar: calendar)
     }
 
     public static func == (lhs: Completion, rhs: Completion) -> Bool {

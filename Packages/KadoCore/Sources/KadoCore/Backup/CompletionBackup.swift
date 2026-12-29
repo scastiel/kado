@@ -5,17 +5,20 @@ import Foundation
 public struct CompletionBackup: Hashable, Codable, Sendable {
     public var id: UUID
     public var date: Date
+    public var logicalDay: Int?
     public var value: Double
     public var note: String?
 
     public init(
         id: UUID,
         date: Date,
+        logicalDay: Int? = nil,
         value: Double = 1.0,
         note: String? = nil
     ) {
         self.id = id
         self.date = date
+        self.logicalDay = logicalDay
         self.value = value
         self.note = note
     }
@@ -26,6 +29,7 @@ public extension CompletionBackup {
         self.init(
             id: completion.id,
             date: completion.date,
+            logicalDay: completion.logicalDay,
             value: completion.value,
             note: completion.note
         )
@@ -36,6 +40,7 @@ public extension CompletionBackup {
             id: id,
             habitID: habitID,
             date: date,
+            logicalDay: logicalDay,
             value: value,
             note: note
         )

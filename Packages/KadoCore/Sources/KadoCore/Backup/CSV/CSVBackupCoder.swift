@@ -5,7 +5,7 @@ import Foundation
 ///
 /// The shape is one row per completion, with the owning habit's
 /// metadata denormalized onto every row. A habit with no completions
-/// still emits a single row with the four completion columns empty, so
+/// still emits a single row with the completion columns empty, so
 /// it survives the round-trip.
 ///
 /// **What "lossless" covers here**: habits and completions. The
@@ -14,7 +14,8 @@ import Foundation
 /// `exportedAt` from the injected clock and leaves `appVersion` empty.
 ///
 /// Timestamps use ISO 8601 with seconds precision and the local UTC
-/// offset so completion dates show the same calendar day as the app.
+/// offset. The optional completion_day column carries the selected day
+/// independently of the time zone used to format the timestamp.
 nonisolated public struct CSVBackupCoder: Sendable {
     /// The column contract. Order is part of the format: `decode`
     /// requires an exact match, which doubles as the "is this even a
@@ -55,7 +56,12 @@ nonisolated public struct CSVBackupCoder: Sendable {
 
     public func encode(_ document: BackupDocument) -> Data {
         let includesPauses = document.habits.contains { $0.pauses != nil }
-        var rows: [[String]] = [includesPauses ? Self.columnsWithPauses : Self.columns]
+        let includesDays = document.habits.contains { habit in
+            habit.completions.contains { $0.logicalDay != nil }
+        }
+        var header = includesPauses ? Self.columnsWithPauses : Self.columns
+        if includesDays { header.append("completion_day") }
+        var rows: [[String]] = [header]
 
         for habit in document.habits {
             let metadata = [
@@ -83,15 +89,17 @@ nonisolated public struct CSVBackupCoder: Sendable {
             }
 
             if habit.completions.isEmpty {
-                rows.append(metadata + ["", "", "", ""] + pauseField)
+                rows.append(metadata + ["", "", "", ""] + pauseField + (includesDays ? [""] : []))
             } else {
                 for completion in habit.completions {
-                    rows.append(metadata + [
+                    var row = metadata + [
                         completion.id.uuidString,
                         dateFormat.format(completion.date),
                         String(completion.value),
                         completion.note ?? ""
-                    ] + pauseField)
+                    ] + pauseField
+                    if includesDays { row.append(completion.logicalDay.map(String.init) ?? "") }
+                    rows.append(row)
                 }
             }
         }
@@ -115,7 +123,10 @@ nonisolated public struct CSVBackupCoder: Sendable {
             throw BackupError.invalidCSV
         }
 
-        guard let header = rows.first, header == Self.columns || header == Self.columnsWithPauses else {
+        guard let header = rows.first else { throw BackupError.invalidCSV }
+        let includesDays = header.last == "completion_day"
+        let base = includesDays ? Array(header.dropLast()) : header
+        guard base == Self.columns || base == Self.columnsWithPauses else {
             throw BackupError.invalidCSV
         }
 
@@ -160,7 +171,7 @@ nonisolated public struct CSVBackupCoder: Sendable {
                     remindersEnabled: try Self.decodeBool(row[9]),
                     reminderHour: try Self.decodeInt(row[10]),
                     reminderMinute: try Self.decodeInt(row[11]),
-                    pauses: try Self.decodePauses(row.count > Self.columns.count ? row[16] : ""),
+                    pauses: try Self.decodePauses(base == Self.columnsWithPauses ? row[16] : ""),
                     completions: []
                 )
                 order.append(habitID)
@@ -185,10 +196,13 @@ nonisolated public struct CSVBackupCoder: Sendable {
 
             guard let value = Double(row[14]) else { throw BackupError.invalidCSV }
 
+            let dayField = includesDays ? row[base.count] : ""
+            let logicalDay = dayField.isEmpty ? nil : try Self.decodeInt(dayField)
             habits[habitID]?.completions.append(
                 CompletionBackup(
                     id: completionID,
                     date: try Self.decodeDate(row[13]),
+                    logicalDay: logicalDay,
                     value: value,
                     note: row[15].isEmpty ? nil : row[15]
                 )

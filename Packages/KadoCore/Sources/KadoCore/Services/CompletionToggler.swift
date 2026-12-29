@@ -28,7 +28,7 @@ public struct CompletionToggler {
         in context: ModelContext
     ) -> ToggleResult {
         if let existing = habit.completions?.first(where: {
-            calendar.isDate($0.date, inSameDayAs: date)
+            calendar.isDate($0.day(in: calendar), inSameDayAs: date)
         }) {
             if existing.value == 0 {
                 existing.value = 1
@@ -41,7 +41,7 @@ public struct CompletionToggler {
                 return .uncompleted
             }
         } else {
-            let completion = CompletionRecord(date: date, value: 1, habit: habit)
+            let completion = CompletionRecord(date: date, calendar: calendar, value: 1, habit: habit)
             context.insert(completion)
             return .completed
         }
@@ -64,7 +64,7 @@ public struct CompletionToggler {
         in context: ModelContext
     ) {
         if let existing = habit.completions?.first(where: {
-            calendar.isDate($0.date, inSameDayAs: date)
+            calendar.isDate($0.day(in: calendar), inSameDayAs: date)
         }) {
             if value == 0 {
                 if existing.note != nil {
@@ -74,10 +74,9 @@ public struct CompletionToggler {
                 }
             } else {
                 existing.value = value
-                existing.date = date
             }
         } else if value != 0 {
-            let completion = CompletionRecord(date: date, value: value, habit: habit)
+            let completion = CompletionRecord(date: date, calendar: calendar, value: value, habit: habit)
             context.insert(completion)
         }
     }

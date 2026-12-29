@@ -108,6 +108,7 @@ public struct DefaultBackupImporter: BackupImporting {
             for completionBackup in habitBackup.completions {
                 if let existingCompletion = existingCompletions[completionBackup.id] {
                     existingCompletion.date = completionBackup.date
+                    existingCompletion.logicalDay = completionBackup.logicalDay ?? existingCompletion.logicalDay
                     existingCompletion.value = completionBackup.value
                     existingCompletion.note = completionBackup.note
                     summary.updatedCompletions += 1
@@ -119,6 +120,7 @@ public struct DefaultBackupImporter: BackupImporting {
                         note: completionBackup.note,
                         habit: record
                     )
+                    completion.logicalDay = completionBackup.logicalDay
                     context.insert(completion)
                     summary.newCompletions += 1
                 }

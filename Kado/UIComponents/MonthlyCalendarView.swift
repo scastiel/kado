@@ -253,7 +253,7 @@ struct MonthlyCalendarView<PopoverContent: View>: View {
             return .beforeStart
         }
         let completedOnDay = completions.contains { c in
-            c.habitID == habit.id && c.value > 0 && calendar.isDate(c.date, inSameDayAs: day)
+            c.habitID == habit.id && c.value > 0 && calendar.isDate(c.day(in: calendar), inSameDayAs: day)
         }
         switch habit.type {
         case .negative:
@@ -295,7 +295,7 @@ struct MonthlyCalendarView<PopoverContent: View>: View {
     private func hasNote(on day: Date) -> Bool {
         completions.contains { c in
             c.habitID == habit.id
-                && calendar.isDate(c.date, inSameDayAs: day)
+                && calendar.isDate(c.day(in: calendar), inSameDayAs: day)
                 && c.note.map { !$0.isEmpty } ?? false
         }
     }

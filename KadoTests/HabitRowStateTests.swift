@@ -258,7 +258,7 @@ struct HabitRowStateTests {
         let parisAprilThirteen = paris.date(byAdding: .day, value: -1, to: utcEvening)!
 
         let h = habit(.binary)
-        let comp = Completion(habitID: h.id, date: utcEvening, value: 1)
+        let comp = Completion(habitID: h.id, date: utcEvening, calendar: paris, value: 1)
 
         let state = HabitRowState.resolve(
             habit: h,

@@ -166,6 +166,12 @@ struct KadoApp: App {
                     // app still gets today's reminder.
                     RemindersSync.rescheduleAll(using: container.mainContext)
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+                    // Even on the same logical day, the next rollover and the widget
+                    // timeline now belong to a different time zone.
+                    clockMark = .now
+                    WidgetReloader.reloadAll(using: container.mainContext)
+                }
                 .task(id: RolloverTick(mark: clockMark, hour: boundary.startHour)) {
                     await advanceAtNextDayEdge(boundary)
                 }
