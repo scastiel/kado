@@ -149,6 +149,3 @@ public extension KadoSchemaV5 {
         }
     }
 }
-
-public typealias HabitRecord = KadoSchemaV5.HabitRecord
-public typealias CompletionRecord = KadoSchemaV5.CompletionRecord

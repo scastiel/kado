@@ -14,7 +14,7 @@ import KadoCore
 @MainActor
 struct HabitLifecycleTests {
     private func makeContainer() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KadoSchemaV5.self)
+        let schema = Schema(versionedSchema: KadoSchemaV6.self)
         return try ModelContainer(
             for: schema,
             migrationPlan: KadoMigrationPlan.self,

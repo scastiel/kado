@@ -117,6 +117,7 @@ struct BackupRoundTripTests {
         let id: UUID
         let habitID: UUID
         let date: Date
+        let logicalDay: Int?
         let value: Double
         let note: String?
     }
@@ -142,6 +143,7 @@ struct BackupRoundTripTests {
                 id: r.id,
                 habitID: r.habit?.id ?? UUID(),
                 date: r.date,
+                logicalDay: r.logicalDay,
                 value: r.value,
                 note: r.note
             )

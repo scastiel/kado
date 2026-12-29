@@ -124,7 +124,7 @@ enum DevModeSeed {
                 case .timer: 1500
                 default: 1
                 }
-                let completion = CompletionRecord(date: date, value: value, habit: habit)
+                let completion = CompletionRecord(date: date, calendar: calendar, value: value, habit: habit)
                 context.insert(completion)
             }
         }
@@ -132,13 +132,13 @@ enum DevModeSeed {
         context.insert(run)
         for daysAgo in daysPerWeekOffsets {
             let date = calendar.date(byAdding: .day, value: -daysAgo, to: today)!
-            context.insert(CompletionRecord(date: date, value: 1, habit: run))
+            context.insert(CompletionRecord(date: date, calendar: calendar, value: 1, habit: run))
         }
 
         context.insert(plants)
         for daysAgo in everyNDaysOffsets {
             let date = calendar.date(byAdding: .day, value: -daysAgo, to: today)!
-            context.insert(CompletionRecord(date: date, value: 1, habit: plants))
+            context.insert(CompletionRecord(date: date, calendar: calendar, value: 1, habit: plants))
         }
 
         try? context.save()

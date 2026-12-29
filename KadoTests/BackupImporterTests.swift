@@ -12,7 +12,7 @@ struct BackupImporterTests {
     init() throws {
         container = try ModelContainer(
             for: HabitRecord.self, CompletionRecord.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
     }
 
@@ -51,6 +51,38 @@ struct BackupImporterTests {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         return try encoder.encode(document)
+    }
+
+    @Test("Old backups acquire the local day on import and keep it on reimport after travel")
+    func legacyBackupDay() throws {
+        let instant = TestCalendar.instant(TestCalendar.paris, 2026, 4, 13, 0, 30)
+        let legacy = CompletionBackup(id: UUID(), date: instant, value: 4, note: "Water")
+        let selected = CompletionBackup(id: UUID(), date: instant, logicalDay: 20260412)
+        let backup = document([sampleHabit(completions: [legacy, selected])])
+        let context = container.mainContext
+        try DefaultBackupImporter(calendar: TestCalendar.paris).apply(backup, to: context)
+        try DefaultBackupImporter(calendar: TestCalendar.utc).apply(backup, to: context)
+        let records = try context.fetch(FetchDescriptor<CompletionRecord>())
+        #expect(records.count == 2)
+        let old = try #require(records.first { $0.id == legacy.id })
+        #expect(old.logicalDay == 20260413)
+        #expect(old.isDayEstimated)
+        #expect(old.date == instant)
+        #expect(old.note == "Water")
+        #expect(old.value == 4)
+        let known = try #require(records.first { $0.id == selected.id })
+        #expect(known.logicalDay == 20260412)
+        #expect(!known.isDayEstimated)
+
+        let exported = try DefaultBackupExporter(appVersion: "test").export(from: context)
+        let json = try importer().parse(data: encoded(exported))
+        #expect(json.habits == exported.habits)
+        let csv = CSVBackupCoder()
+        let restored = try csv.decode(csv.encode(exported))
+        #expect(restored.habits == exported.habits)
+        let migrated = try #require(restored.habits.first?.completions.first { $0.id == legacy.id })
+        #expect(migrated.isDayEstimated == true)
+        #expect(migrated.logicalDay == 20260413)
     }
 
     // MARK: - parse

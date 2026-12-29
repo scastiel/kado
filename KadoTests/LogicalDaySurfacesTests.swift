@@ -15,7 +15,7 @@ struct LogicalDaySurfacesTests {
     private var calendar: Calendar { TestCalendar.utc }
 
     private func makeContainer() throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KadoSchemaV5.self)
+        let schema = Schema(versionedSchema: KadoSchemaV6.self)
         return try ModelContainer(
             for: schema,
             migrationPlan: KadoMigrationPlan.self,

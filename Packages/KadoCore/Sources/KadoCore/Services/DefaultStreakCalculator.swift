@@ -137,7 +137,7 @@ public struct DefaultStreakCalculator: StreakCalculating {
     ) -> Int {
         guard target > 0 else { return 0 }
         let filtered = completions.filter {
-            $0.habitID == habit.id && !habit.isPaused(on: $0.date, calendar: calendar)
+            $0.habitID == habit.id && !habit.isPaused(on: $0.day(in: calendar), calendar: calendar)
         }
         guard let endWeek = calendar.dateInterval(of: .weekOfYear, for: end) else { return 0 }
 
@@ -174,7 +174,7 @@ public struct DefaultStreakCalculator: StreakCalculating {
     ) -> Int {
         guard target > 0 else { return 0 }
         let filtered = completions.filter {
-            $0.habitID == habit.id && !habit.isPaused(on: $0.date, calendar: calendar)
+            $0.habitID == habit.id && !habit.isPaused(on: $0.day(in: calendar), calendar: calendar)
         }
         guard let startWeek = calendar.dateInterval(of: .weekOfYear, for: startDay),
               let endWeek = calendar.dateInterval(of: .weekOfYear, for: end) else { return 0 }
@@ -321,7 +321,7 @@ public struct DefaultStreakCalculator: StreakCalculating {
         Set(
             completions
                 .filter { $0.habitID == habit.id && $0.value > 0 }
-                .map { calendar.startOfDay(for: $0.date) }
+                .map { $0.day(in: calendar) }
         )
     }
 
@@ -337,7 +337,7 @@ public struct DefaultStreakCalculator: StreakCalculating {
 
     private func completionsInRange(_ completions: [Completion], from start: Date, through end: Date) -> Int {
         completions.reduce(into: 0) { count, completion in
-            let day = calendar.startOfDay(for: completion.date)
+            let day = completion.day(in: calendar)
             if day >= start && day <= end && completion.value > 0 {
                 count += 1
             }

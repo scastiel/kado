@@ -91,7 +91,7 @@ public struct DefaultHabitScoreCalculator: HabitScoreCalculating {
         completions: [Completion]
     ) -> [Date: [Completion]] {
         Dictionary(grouping: completions.filter { $0.habitID == habit.id }) {
-            calendar.startOfDay(for: $0.date)
+            $0.day(in: calendar)
         }
     }
 }

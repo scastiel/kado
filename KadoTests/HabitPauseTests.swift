@@ -102,7 +102,7 @@ struct HabitPauseTests {
             try container.mainContext.save()
         }
 
-        let schema = Schema(versionedSchema: KadoSchemaV5.self)
+        let schema = Schema(versionedSchema: KadoSchemaV6.self)
         let config = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, migrationPlan: KadoMigrationPlan.self, configurations: config)
         let records = try container.mainContext.fetch(FetchDescriptor<HabitRecord>())

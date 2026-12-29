@@ -31,7 +31,7 @@ struct CompletionLogger {
         if let existing = todayCompletion(for: habit, on: date) {
             existing.value += delta
         } else {
-            let completion = CompletionRecord(date: date, value: delta, habit: habit)
+            let completion = CompletionRecord(date: date, calendar: calendar, value: delta, habit: habit)
             context.insert(completion)
         }
     }
@@ -75,7 +75,7 @@ struct CompletionLogger {
         if let existing = todayCompletion(for: habit, on: date) {
             existing.value = value
         } else {
-            let completion = CompletionRecord(date: date, value: value, habit: habit)
+            let completion = CompletionRecord(date: date, calendar: calendar, value: value, habit: habit)
             context.insert(completion)
         }
     }
@@ -110,7 +110,7 @@ struct CompletionLogger {
         if let existing = todayCompletion(for: habit, on: date) {
             existing.value = seconds
         } else {
-            let completion = CompletionRecord(date: date, value: seconds, habit: habit)
+            let completion = CompletionRecord(date: date, calendar: calendar, value: seconds, habit: habit)
             context.insert(completion)
         }
     }
@@ -133,7 +133,7 @@ struct CompletionLogger {
                 existing.note = normalized
             }
         } else if let normalized {
-            let completion = CompletionRecord(date: date, value: 0, note: normalized, habit: habit)
+            let completion = CompletionRecord(date: date, calendar: calendar, value: 0, note: normalized, habit: habit)
             context.insert(completion)
         }
     }
@@ -146,7 +146,7 @@ struct CompletionLogger {
 
     private func todayCompletion(for habit: HabitRecord, on date: Date) -> CompletionRecord? {
         habit.completions?.first {
-            calendar.isDate($0.date, inSameDayAs: date)
+            calendar.isDate($0.day(in: calendar), inSameDayAs: date)
         }
     }
 }

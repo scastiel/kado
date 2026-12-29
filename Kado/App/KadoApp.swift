@@ -1,3 +1,4 @@
+import CoreData
 import OSLog
 import SwiftData
 import SwiftUI
@@ -157,6 +158,7 @@ struct KadoApp: App {
                     // Seed the widget's App Group JSON snapshot at
                     // launch so widgets have fresh data even if the
                     // user hasn't mutated anything since install.
+                    fillMissingCompletionDays(in: container)
                     WidgetSnapshotBuilder.rebuildAndWrite(using: container.mainContext)
                 }
                 .task {
@@ -165,6 +167,20 @@ struct KadoApp: App {
                     // who installed yesterday and never opened the
                     // app still gets today's reminder.
                     RemindersSync.rescheduleAll(using: container.mainContext)
+                }
+                .onReceive(NotificationCenter.default.publisher(
+                    for: NSPersistentCloudKitContainer.eventChangedNotification
+                )) { notification in
+                    let key = NSPersistentCloudKitContainer.eventNotificationUserInfoKey
+                    guard let event = notification.userInfo?[key] as? NSPersistentCloudKitContainer.Event,
+                          event.type == .import, event.endDate != nil else { return }
+                    fillMissingCompletionDays(in: container)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+                    // Even on the same logical day, the next rollover and the widget
+                    // timeline now belong to a different time zone.
+                    clockMark = .now
+                    WidgetReloader.reloadAll(using: container.mainContext)
                 }
                 .task(id: RolloverTick(mark: clockMark, hour: boundary.startHour)) {
                     await advanceAtNextDayEdge(boundary)
@@ -261,6 +277,16 @@ struct KadoApp: App {
             // previous dataset (dev vs production) until the next
             // habit mutation triggers `WidgetReloader.reloadAll`.
             WidgetReloader.reloadAll(using: swapped.mainContext)
+        }
+    }
+
+    private func fillMissingCompletionDays(in container: ModelContainer) {
+        do {
+            // Keep the backfill independent of unsaved edits in the UI.
+            try KadoMigrationPlan.fillMissingCompletionDays(in: ModelContext(container))
+        } catch {
+            Logger(subsystem: "dev.scastiel.kado", category: "migration")
+                .error("Could not save legacy completion days: \(error.localizedDescription)")
         }
     }
 

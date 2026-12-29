@@ -74,6 +74,8 @@ public struct DefaultBackupExporter: BackupExporting {
                 CompletionBackup(
                     id: record.id,
                     date: record.date,
+                    logicalDay: record.logicalDay,
+                    isDayEstimated: record.isDayEstimated ? true : nil,
                     value: record.value,
                     note: record.note
                 )

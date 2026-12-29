@@ -20,7 +20,7 @@ struct LogicalDayWriteTests {
     init() throws {
         container = try ModelContainer(
             for: HabitRecord.self, CompletionRecord.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
     }
 
@@ -31,6 +31,104 @@ struct LogicalDayWriteTests {
         container.mainContext.insert(habit)
         try container.mainContext.save()
         return habit
+    }
+
+    private var toronto: Calendar {
+        var calendar = TestCalendar.utc
+        calendar.timeZone = TimeZone(identifier: "America/Toronto")!
+        return calendar
+    }
+
+    @Test("A Paris Monday stays Monday in Toronto across history, Today, streaks and widgets")
+    func westbound() throws {
+        let habit = try makeHabit()
+        let context = container.mainContext
+        let logged = TestCalendar.instant(TestCalendar.paris, 2026, 4, 13, 0, 30)
+        CompletionToggler(calendar: TestCalendar.paris).toggleToday(for: habit, on: logged, in: context)
+        try context.save()
+
+        let monday = TestCalendar.instant(toronto, 2026, 4, 13)
+        let sunday = TestCalendar.instant(toronto, 2026, 4, 12)
+        let stored = try #require(habit.completions?.first)
+        let completion = try #require(stored.snapshot)
+        let rows = OverviewMatrix.compute(
+            habits: [habit.snapshot], completions: [completion],
+            days: [sunday, monday], today: monday, calendar: toronto,
+            frequencyEvaluator: DefaultFrequencyEvaluator(calendar: toronto)
+        )
+        #expect(rows.first?.days == [.beforeStart, .scored(1)])
+        let streak = DefaultStreakCalculator(calendar: toronto)
+        #expect(streak.current(for: habit.snapshot, completions: [completion], asOf: monday) == 1)
+        let score = DefaultHabitScoreCalculator(calendar: toronto)
+        #expect(score.currentScore(for: habit.snapshot, completions: [completion], asOf: monday) == score.alpha)
+        var weekly = habit.snapshot
+        weekly.frequency = .daysPerWeek(1)
+        let nextMonday = TestCalendar.instant(toronto, 2026, 4, 20)
+        let nextSunday = TestCalendar.instant(toronto, 2026, 4, 19)
+        let evaluator = DefaultFrequencyEvaluator(calendar: toronto)
+        #expect(!evaluator.isDue(habit: weekly, on: nextSunday, completions: [completion]))
+        #expect(evaluator.isDue(habit: weekly, on: nextMonday, completions: [completion]))
+        let widget = WidgetSnapshotBuilder.build(
+            from: context, asOf: monday, calendar: toronto,
+            scoreCalculator: score,
+            streakCalculator: streak, frequencyEvaluator: evaluator
+        )
+        #expect(widget.completedToday == 1)
+        #expect(widget.matrixDays.last == monday)
+
+        let logger = CompletionLogger(calendar: toronto)
+        logger.setNote(for: habit, on: monday, to: "Travel", in: context)
+        let toggler = CompletionToggler(calendar: toronto)
+        toggler.toggleToday(for: habit, on: monday, in: context)
+        #expect(stored.value == 0)
+        toggler.toggleToday(for: habit, on: monday, in: context)
+        try context.save()
+        #expect(habit.completions?.count == 1)
+        #expect(stored.note == "Travel")
+        #expect(stored.value == 1)
+        #expect(stored.date == logged)
+    }
+
+    @Test("Eastbound edits and backdating keep the selected day, value and note")
+    func eastbound() throws {
+        let habit = try makeHabit(.counter(target: 8))
+        let context = container.mainContext
+        let late = TestCalendar.instant(toronto, 2026, 4, 13, 23, 45)
+        let monday = TestCalendar.instant(TestCalendar.paris, 2026, 4, 13)
+        CompletionLogger(calendar: toronto).setCounter(for: habit, on: late, to: 3, in: context)
+        let logger = CompletionLogger(calendar: TestCalendar.paris)
+        logger.incrementCounter(for: habit, on: monday, in: context)
+        logger.setNote(for: habit, on: monday, to: "Water", in: context)
+        logger.setCounter(for: habit, on: TestCalendar.instant(TestCalendar.paris, 2026, 4, 10), to: 2, in: context)
+        try context.save()
+        #expect(habit.completions?.count == 2)
+        let stored = try #require(habit.completions?.first { $0.date == late })
+        #expect(stored.value == 4)
+        #expect(stored.note == "Water")
+        #expect(stored.day(in: TestCalendar.paris) == monday)
+        #expect(CompletionLogger(calendar: toronto).value(
+            for: habit, on: TestCalendar.instant(toronto, 2026, 4, 10)
+        ) == 2)
+    }
+
+    @Test("Timer entries on either side of rollover survive DST and repeated travel")
+    func rolloverAndTravel() throws {
+        let habit = try makeHabit(.timer(targetSeconds: 60))
+        let paris = TestCalendar.paris
+        let boundary = DayBoundary(calendar: paris, startHour: 4)
+        let context = container.mainContext
+        let logger = CompletionLogger(calendar: paris)
+        for hour in [3, 4] {
+            let instant = TestCalendar.instant(paris, 2026, 3, 29, hour, 30)
+            logger.logTimerSession(for: habit, seconds: Double(hour * 60),
+                                   on: boundary.loggingInstant(for: instant), in: context)
+        }
+        try context.save()
+        for zone in [toronto, paris, TestCalendar.utc, toronto] {
+            let reader = CompletionLogger(calendar: zone)
+            #expect(reader.value(for: habit, on: TestCalendar.instant(zone, 2026, 3, 28)) == 180)
+            #expect(reader.value(for: habit, on: TestCalendar.instant(zone, 2026, 3, 29)) == 240)
+        }
     }
 
     // MARK: - Bucketing

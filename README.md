@@ -119,6 +119,16 @@ algorithm to native iOS — MIT, free, no account, no subscription.
 - **JSON and CSV export / import** — lossless backup of your data, in
   both formats, round-trip tested. Open a CSV backup in Numbers or
   Excel, edit it, bring it back in.
+
+  Completions keep the day you selected when you travel or change your
+  day start. CSV exports include that day as `completion_day` (YYYYMMDD)
+  alongside the timestamp. Older entries and backups only have a timestamp.
+  The first time a device encounters an entry without a saved day, it
+  saves the date shown in its current time zone and marks it as estimated.
+  The original timestamp stays intact. If you’ve traveled since logging,
+  the estimate may differ from the day you originally selected. Subsequent
+  time zone changes keep the saved day. CSV marks estimates with
+  `completion_day_estimated` when present.
 - **Appearance** — choose the colours your habits wear: Kadō or
   Classic for free, and four more palettes (Muted, Vivid, Autumn,
   Monochrome sage) plus seven alternate app icons with the Supporter
