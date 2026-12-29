@@ -32,7 +32,9 @@ struct CompletionHistoryList: View {
     @Environment(\.today) private var today
 
     private var sortedCompletions: [Completion] {
-        completions.sorted { $0.date > $1.date }
+        completions.sorted {
+            ($0.dayNumber(in: calendar), $0.date) > ($1.dayNumber(in: calendar), $1.date)
+        }
     }
 
     var body: some View {
@@ -110,10 +112,10 @@ struct CompletionHistoryList: View {
     private func rowContent(for completion: Completion) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(relativeDate(for: completion.date))
+                Text(relativeDate(for: completion.day(in: calendar)))
                     .font(.body)
                     .foregroundStyle(.primary)
-                Text(absoluteDate(for: completion.date))
+                Text(absoluteDate(for: completion.day(in: calendar)))
                     .font(.caption)
                     .foregroundStyle(Color.kadoForegroundSecondary)
                 if let note = completion.note, !note.isEmpty {
@@ -154,6 +156,7 @@ struct CompletionHistoryList: View {
         }
         let formatter = DateFormatter()
         formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
         formatter.locale = calendar.locale ?? .current
         formatter.dateStyle = .medium
         return formatter.string(from: date)
@@ -162,6 +165,7 @@ struct CompletionHistoryList: View {
     private func absoluteDate(for date: Date) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
         formatter.locale = calendar.locale ?? .current
         formatter.dateFormat = "EEE MMM d"
         return formatter.string(from: date)

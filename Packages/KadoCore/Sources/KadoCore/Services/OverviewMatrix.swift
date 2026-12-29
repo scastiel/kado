@@ -114,7 +114,7 @@ public enum OverviewMatrix {
         return activeHabits.map { habit in
             let habitCompletions = completions.filter { $0.habitID == habit.id }
             let completionsByDay = Dictionary(grouping: habitCompletions) {
-                calendar.startOfDay(for: $0.date)
+                $0.day(in: calendar)
             }
             let effectiveStartDay = calendar.startOfDay(
                 for: habit.effectiveStart(completions: habitCompletions, calendar: calendar)

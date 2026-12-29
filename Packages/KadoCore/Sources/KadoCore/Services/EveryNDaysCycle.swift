@@ -76,7 +76,7 @@ public enum EveryNDaysCycle {
 
         var latest: Date?
         for completion in completions where isAnchor(completion, for: habit) {
-            let completionDay = calendar.startOfDay(for: completion.date)
+            let completionDay = completion.day(in: calendar)
             guard completionDay < day else { continue }
             if latest == nil || completionDay > latest! { latest = completionDay }
         }
@@ -117,7 +117,7 @@ public enum EveryNDaysCycle {
             completions
                 .lazy
                 .filter { isAnchor($0, for: habit) }
-                .map { calendar.startOfDay(for: $0.date) }
+                .map { $0.day(in: calendar) }
         )
         return days.sorted()
     }

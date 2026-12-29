@@ -20,11 +20,8 @@ import Foundation
 /// - **Writing** — the date stamped on a new `CompletionRecord`.
 ///   Use ``loggingInstant(for:)``.
 ///
-/// Everything downstream (`DefaultHabitScoreCalculator`,
-/// `DefaultStreakCalculator`, `DefaultFrequencyEvaluator`,
-/// `OverviewMatrix`) keeps bucketing by
-/// `calendar.startOfDay(for: completion.date)` and needs no knowledge
-/// of the boundary at all.
+/// CompletionRecord captures the resulting local day using the same
+/// calendar. Readers project that day into their own time zone.
 ///
 /// ## Why normalise on write
 ///

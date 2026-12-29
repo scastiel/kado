@@ -104,7 +104,7 @@ struct TimerLogSheet: View {
 
     private func defaultMinutes() -> Int {
         let existing = habit.completions?.first {
-            calendar.isDate($0.date, inSameDayAs: today)
+            calendar.isDate($0.day(in: calendar), inSameDayAs: today)
         }
         if let existing {
             // The day's own value, 0 included — not floored to 1. A

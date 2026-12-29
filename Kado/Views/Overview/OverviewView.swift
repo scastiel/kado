@@ -307,7 +307,7 @@ struct OverviewView: View {
         cell: DayCell,
         completions: [Completion]
     ) -> some View {
-        let completion = completions.first { calendar.isDate($0.date, inSameDayAs: day) }
+        let completion = completions.first { calendar.isDate($0.day(in: calendar), inSameDayAs: day) }
         // A pre-start day can still get here — it holds a record, or
         // was stepped to zero under this popover — so it carries the
         // detail calendar's warning, which replaces "Not scheduled".

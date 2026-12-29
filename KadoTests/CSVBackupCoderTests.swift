@@ -132,6 +132,25 @@ struct CSVBackupCoderTests {
         #expect(try coder.decode(csv).habits == [original])
     }
 
+    @Test("Travel preserves the selected day separately from the exported instant")
+    func completionDayAfterTravel() throws {
+        let logged = TestCalendar.instant(TestCalendar.paris, 2026, 4, 13, 0, 30)
+        let completion = CompletionBackup(id: completionID, date: logged, logicalDay: 20260413)
+        var original = habit(completions: [completion])
+        original.pauses = [HabitPause(start: logged, calendar: TestCalendar.paris)]
+        let empty = habit(id: otherHabitID, completions: [])
+        let data = coder.encode(document([empty, original]))
+        let rows = try CSVReader.parse(String(decoding: data, as: UTF8.self))
+        #expect(rows.first?.last == "completion_day")
+        #expect(rows.last?.last == "20260413")
+        let decoded = try coder.decode(data)
+        #expect(decoded.habits == [empty, original])
+        let restored = try #require(decoded.habits.last?.completions.first)
+        #expect(restored == completion)
+        #expect(restored.completionSnapshot(habitID: original.id).day(in: TestCalendar.utc)
+            == TestCalendar.instant(TestCalendar.utc, 2026, 4, 13))
+    }
+
     @Test("Note containing a comma, quote, and newline round-trips")
     func nastyNote() throws {
         let note = "went well, \"really\"\nsecond line"

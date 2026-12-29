@@ -49,7 +49,7 @@ nonisolated public struct HabitRowState: Equatable, Sendable {
         asOf reference: Date
     ) -> HabitRowState {
         let todays = completions.first {
-            $0.value > 0 && calendar.isDate($0.date, inSameDayAs: reference)
+            $0.value > 0 && calendar.isDate($0.day(in: calendar), inSameDayAs: reference)
         }
 
         guard let todays else {
