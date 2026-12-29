@@ -1,4 +1,4 @@
-Version 1.14 — Side by side.
+Version 1.16 — Your habits stay on the right day.
 
-• On iPad, Today now shows your habits and the one you pick next to each other. Tap a habit to see its score, streak and calendar beside the list — and keep logging from the list without leaving it.
-• The same layout on iPhone Duo when it's unfolded. Folded, Kadō works as it does on any iPhone.
+• Fixed a bug that could shift an entry to a different day when you changed time zones. If you mark a habit as done on Monday in Paris, it stays on Monday when you land in Toronto.
+• For older entries, Kadō saves the date shown in your current time zone when it first loads them after the update.

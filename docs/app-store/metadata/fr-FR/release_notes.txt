@@ -1,5 +1,4 @@
-Version 1.14 — Côte à côte.
+Version 1.16 — Tes habitudes restent à la bonne date.
 
-• Sur iPad, Aujourd'hui affiche maintenant tes habitudes et celle que tu choisis côte à côte. Touche une habitude pour voir son score, sa série et son calendrier à côté de la liste — et continue à noter depuis la liste sans la quitter.
-• La même disposition sur l'iPhone Duo une fois déplié. Plié, Kadō fonctionne comme sur n'importe quel iPhone.
-• Sur l'écran d'une habitude, la meilleure série tient maintenant sur une ligne au lieu de se couper en deux.
+• Un changement de fuseau horaire pouvait décaler une habitude d’un jour dans ton historique. C’est corrigé. Si tu coches une habitude le lundi à Paris, elle reste cochée le lundi à ton arrivée à Toronto.
+• Pour tes anciennes entrées, Kadō enregistre la date affichée dans ton fuseau horaire actuel lors du premier chargement après la mise à jour.

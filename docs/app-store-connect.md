@@ -960,6 +960,18 @@ screenshots, no IAP to attach.
 > • « Fait », sous la note d'un jour, ferme la fenêtre au lieu de la
 >   laisser ouverte.
 
+### What's New — 1.16
+
+> Version 1.16 — Your habits stay on the right day.
+>
+> • Fixed a bug that could shift an entry to a different day when you changed time zones. If you mark a habit as done on Monday in Paris, it stays on Monday when you land in Toronto.
+> • For older entries, Kadō saves the date shown in your current time zone when it first loads them after the update.
+
+> Version 1.16 — Tes habitudes restent à la bonne date.
+>
+> • Un changement de fuseau horaire pouvait décaler une habitude d’un jour dans ton historique. C’est corrigé. Si tu coches une habitude le lundi à Paris, elle reste cochée le lundi à ton arrivée à Toronto.
+> • Pour tes anciennes entrées, Kadō enregistre la date affichée dans ton fuseau horaire actuel lors du premier chargement après la mise à jour.
+
 ### App Review Information (public submission)
 Same contact info as TestFlight. Extra notes:
 
