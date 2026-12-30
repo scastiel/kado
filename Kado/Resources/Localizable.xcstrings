@@ -1610,7 +1610,7 @@
       }
     },
     "Delete" : {
-      "comment" : "Destructive action label: removes a completion (History row menu) or permanently deletes an archived habit (row actions, detail toolbar, confirmation dialog).",
+      "comment" : "Destructive action label: removes a completion (History row menu) or permanently deletes a habit (row actions, detail toolbar, confirmation dialog).",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1627,7 +1627,7 @@
       }
     },
     "Delete “%@”?" : {
-      "comment" : "Confirmation dialog title before permanently deleting an archived habit; %@ is its name.",
+      "comment" : "Confirmation dialog title before permanently deleting a habit; %@ is its name.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4472,19 +4472,19 @@
         }
       }
     },
-    "Tap to open detail, or long-press to edit or archive." : {
-      "comment" : "Footer on the Today tab's second section reminding the user how to reach edit / archive for habits not due today.",
+    "Tap to open detail, or long-press for more actions." : {
+      "comment" : "Footer on Today explaining how to reach the habit's context menu.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap to open detail, or long-press to edit or archive."
+            "value" : "Tap to open detail, or long-press for more actions."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appuie pour ouvrir le détail, ou maintiens pour modifier ou archiver."
+            "value" : "Appuie pour ouvrir le détail, ou appuie longuement pour voir les autres actions."
           }
         }
       }
@@ -4840,7 +4840,7 @@
       }
     },
     "This permanently deletes the habit and all of its history. This can’t be undone." : {
-      "comment" : "Message body in the delete confirmation dialog for an archived habit.",
+      "comment" : "Message body when confirming permanent deletion of a habit.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
