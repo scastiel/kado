@@ -71,9 +71,21 @@ struct HabitRowView: View {
             }
             Spacer(minLength: 8)
             if isPaused {
-                Label("Paused", systemImage: "pause.fill")
-                    .font(.caption)
-                    .foregroundStyle(Color.kadoForegroundSecondary)
+                // Deliberately **not** `Label("Paused", systemImage:)`:
+                // on iOS 26.x an inset-grouped list row containing a
+                // `Label` draws its system separator across only the
+                // label's own width, so the divider under a paused
+                // habit shrank to a stub beside the trailing cluster
+                // while every other row's ran the full content width.
+                // An explicit icon + text stack lays out the same and
+                // leaves the separator alone. Pixel-check any future
+                // `Label` added to a list row for this.
+                HStack(spacing: 4) {
+                    Image(systemName: "pause.fill")
+                    Text("Paused")
+                }
+                .font(.caption)
+                .foregroundStyle(Color.kadoForegroundSecondary)
             } else {
                 trailingControl
             }
